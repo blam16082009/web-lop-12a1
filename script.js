@@ -33,6 +33,13 @@ function safeUrl(url) {
     const trimmed = String(url).trim();
     return /^https?:\/\//i.test(trimmed) ? escapeHtml(trimmed) : "";
 }
+function rawUrl(url) {
+    const t = String(url || "").trim();
+    return /^https?:\/\//i.test(t) ? t : "";
+}
+function cssVar(name, fallback = "#ffffff") {
+    return getComputedStyle(document.body).getPropertyValue(name).trim() || fallback;
+}
 
 function createMaskedPhone(phone) {
     if (!phone) return "";
@@ -238,9 +245,9 @@ function drawWheel(angle) {
     if (currentActiveItems.length === 0) {
         ctx.beginPath();
         ctx.arc(pusatX, pusatY, radius, 0, 2 * Math.PI);
-        ctx.fillStyle = "#17171c";
+        ctx.fillStyle = cssVar("--card2");
         ctx.fill();
-        ctx.fillStyle = "#8c8fab";
+        ctx.fillStyle = cssVar("--muted");
         ctx.font = "14px Arial";
         ctx.textAlign = "center";
         ctx.fillText("Chưa có dữ liệu để quay", pusatX, pusatY);
@@ -259,7 +266,7 @@ function drawWheel(angle) {
         ctx.closePath();
         ctx.fillStyle = wheelColors[i % wheelColors.length];
         ctx.fill();
-        ctx.strokeStyle = "#111114";
+        ctx.strokeStyle = cssVar("--card");
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -267,7 +274,7 @@ function drawWheel(angle) {
         ctx.translate(pusatX, pusatY);
         ctx.rotate(startAngle + sliceAngle / 2);
         ctx.textAlign = "right";
-        ctx.fillStyle = "#0e0e11";
+        ctx.fillStyle = "#1f2340";
         ctx.font = "bold 13px Arial";
         ctx.fillText(item, radius - 25, 5);
         ctx.restore();
@@ -434,6 +441,7 @@ function renderAllClassData() {
     renderCountdowns();
     renderHeartBubbles();
     renderSpecialEvents();
+    renderHome();
     if (currentFolderId) renderMedia();
 }
 
@@ -643,7 +651,7 @@ function showProgressModal(title) {
         <div style="text-align:center; padding: 10px;">
             <h3 style="color:var(--deep); font-size:18px; margin-bottom:12px;">${escapeHtml(title)}</h3>
             <p id="post-progress-text" style="font-size:13px; color:var(--muted); margin-bottom:12px;">Đang chuẩn bị tải lên (0%)...</p>
-            <div style="width: 100%; background: #2a2a36; border-radius: 10px; overflow: hidden; height: 12px;">
+            <div style="width: 100%; background: var(--line); border-radius: 10px; overflow: hidden; height: 12px;">
                 <div id="post-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--blue), var(--purple)); transition: width 0.1s ease;"></div>
             </div>
         </div>
@@ -662,6 +670,7 @@ function showPage(page){
         renderPosts(); 
         renderCountdowns(); 
         renderBirthdays(); 
+        renderHome();
     }
     if(page==="members"){ renderMembers(document.getElementById("search-member").value.trim()); renderHeartBubbles(); }
     if(page==="teachers"){ renderTeachers(document.getElementById("search-teacher").value.trim()); }
@@ -1149,50 +1158,79 @@ function uploadToCloudinaryWithProgress(file, onProgress) {
     });
 }
 
-function renderAchievements(){
-    const grid=document.getElementById("achieve-grid");
-    if(!grid) return; grid.innerHTML="";
-    if(achievements.length===0){grid.innerHTML=`<p class="empty-achieve">Chưa có thành tích nào. Admin hãy thêm nhé ♡</p>`;return;}
-    
-    // Sắp xếp danh sách thành tích: mới nhất lên trước, cũ nhất xuống sau
-    const sortedAchievements = [...achievements].sort((a, b) => {
-        if (!a.date) return 1;
-        if (!b.date) return -1;
-        return new Date(b.date) - new Date(a.date);
-    });
+let achieveShowAll = false;
+const ACHIEVE_PLACEHOLDER = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cbd5e1'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
 
-    sortedAchievements.forEach((a)=>{
-        const card=document.createElement("article");
-        card.className="achieve-card";
-        
-        let imgSrc = safeUrl(a.image);
-        if (!imgSrc) {
-            imgSrc = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cbd5e1'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
-        }
-
-        // Kiểm tra nếu là tập thể (không có tên cá nhân) thì đổi tiêu đề thành "VINH DANH TẬP THỂ"
-        const isCollective = !a.person || a.person.trim() === "";
-        const titleTopText = isCollective ? "VINH DANH TẬP THỂ" : "VINH DANH HỌC SINH";
-        const displayName = isCollective ? "Tập thể lớp" : escapeHtml(a.person);
-
-        card.innerHTML=`
+function achieveCardHtml(a){
+    const imgSrc = safeUrl(a.image) || ACHIEVE_PLACEHOLDER;
+    const isCollective = !a.person || a.person.trim() === "";
+    const titleTopText = isCollective ? "Vinh danh tập thể" : "Vinh danh học sinh";
+    const displayName = isCollective ? "Tập thể lớp" : escapeHtml(a.person);
+    const idx = achievements.indexOf(a);
+    return `
+        <article class="achieve-card">
             <div class="achieve-admin-btns admin-only">
-                <button onclick="openAchieveModal(${achievements.indexOf(a)})" title="Sửa">✎</button>
+                <button onclick="openAchieveModal(${idx})" title="Sửa">✎</button>
                 <button onclick="deleteAchievement(${a.id})" title="Xóa">✕</button>
             </div>
-            <div class="achieve-badge">🏆</div>
-            <div class="achieve-title-top">${titleTopText}</div>
+            <div class="ac-ribbon">🏆 ${titleTopText}</div>
             <div class="achieve-title-sub">Đạt thành tích xuất sắc</div>
-            <img class="achieve-photo" src="${imgSrc}" alt="${displayName}">
+            <img class="achieve-photo" src="${imgSrc}" alt="${displayName}" data-cap="${displayName} — ${escapeHtml(a.title)}" loading="lazy">
             <h3>${displayName}</h3>
             <div class="achieve-desc">${escapeHtml(a.title)}</div>
             <div class="achieve-footer">
                 <span>🏫 Lớp: 12A1 - K59</span>
-                ${a.date?`<span>📅 ${formatBirthday(a.date)}</span>`:''}
+                ${a.date ? `<span>📅 ${formatBirthday(a.date)}</span>` : ''}
             </div>
-        `;
-        grid.appendChild(card);
+        </article>`;
+}
+
+function fillMarquee(el, cards){
+    if(!el) return;
+    if(!cards.length){
+        el.classList.add("is-empty");
+        el.innerHTML = `<p class="empty-achieve">Chưa có thành tích nào. Admin hãy thêm nhé ♡</p>`;
+        return;
+    }
+    el.classList.remove("is-empty");
+    let half = [...cards];
+    while(half.length < 8) half = half.concat(cards);   // đủ dài để chạy mượt, không bị hở
+    const html = half.join("");
+    el.innerHTML = `<div class="marquee-track" style="--dur:${Math.max(28, half.length * 5)}s">
+        <div class="marquee-half">${html}</div>
+        <div class="marquee-half" aria-hidden="true">${html}</div>
+    </div>`;
+}
+
+function renderAchievements(){
+    const grid = document.getElementById("achieve-grid");
+    const sorted = [...achievements].sort((a, b) => {
+        if (!a.date) return 1;
+        if (!b.date) return -1;
+        return new Date(b.date) - new Date(a.date);
     });
+    const cards = sorted.map(achieveCardHtml);
+
+    if(grid) grid.innerHTML = cards.length ? cards.join("") : `<p class="empty-achieve">Chưa có thành tích nào. Admin hãy thêm nhé ♡</p>`;
+    fillMarquee(document.getElementById("achieve-marquee"), cards);
+    fillMarquee(document.getElementById("home-achieve-marquee"), cards);
+
+    const cnt = document.getElementById("achieve-count");
+    if(cnt) cnt.textContent = `${achievements.length} thành tích`;
+    applyAchieveView();
+}
+
+function applyAchieveView(){
+    const grid = document.getElementById("achieve-grid");
+    const mq = document.getElementById("achieve-marquee");
+    const btn = document.getElementById("achieve-viewall-btn");
+    if(grid) grid.classList.toggle("hidden", !achieveShowAll);
+    if(mq) mq.classList.toggle("hidden", achieveShowAll);
+    if(btn) btn.textContent = achieveShowAll ? "← Quay lại dạng chạy" : "Xem tất cả →";
+}
+function toggleAchieveView(){
+    achieveShowAll = !achieveShowAll;
+    applyAchieveView();
 }
 function openAchieveModal(index=-1){
     const a=index>=0?achievements[index]:{person:"",title:"",desc:"",date:"",image:""};
@@ -1247,30 +1285,129 @@ async function deleteAchievement(id){
     }
 }
 
+/* ===== DẤU MỐC HÀNH TRÌNH (dữ liệu vẫn lưu trong memoryFolders nên không mất ảnh cũ) ===== */
+const MILE_TYPES = {
+    hoc:       { icon: "🎓", label: "Học tập" },
+    sukien:    { icon: "🎉", label: "Sự kiện" },
+    dangoai:   { icon: "🏕️", label: "Dã ngoại" },
+    kyniem:    { icon: "💗", label: "Kỷ niệm" },
+    thanhtich: { icon: "🏆", label: "Thành tích" },
+    khac:      { icon: "✨", label: "Khác" }
+};
+let mileSortDesc = false;
+
+function schoolYearOf(dateStr){
+    if(!dateStr) return "";
+    const [y, m] = String(dateStr).split("-").map(Number);
+    if(!y || !m) return "";
+    return m >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+function folderSortKey(f){ return f.date ? Date.parse(f.date) || 0 : (f.id || 0); }
+function folderImages(f){ return (f.media || []).filter(m => m.type !== "video" && rawUrl(m.src)); }
+
+function toggleMileSort(){
+    mileSortDesc = !mileSortDesc;
+    const b = document.getElementById("mile-sort-btn");
+    if(b) b.textContent = mileSortDesc ? "↑ Mới nhất trước" : "↓ Cũ nhất trước";
+    renderFolders();
+}
+
+function mileItemHtml(f, i){
+    const t = MILE_TYPES[f.type] || null;
+    const icon = escapeHtml(f.icon || (t ? t.icon : "📁"));
+    const imgs = folderImages(f);
+    const shown = imgs.slice(0, 4);
+    const more = imgs.length - shown.length;
+    const total = (f.media || []).length;
+    const year = schoolYearOf(f.date);
+    const thumbs = shown.map((m, k) => `
+        <div class="mile-ph" onclick="openFolderLightbox(${f.id}, ${k})">
+            <img src="${safeUrl(m.src)}" alt="${escapeHtml(f.name)}" loading="lazy">
+            ${k === 3 && more > 0 ? `<span class="mile-more">+${more}</span>` : ""}
+        </div>`).join("");
+    return `
+    <article class="mile-item ${i % 2 ? "right" : "left"}">
+        <div class="mile-node"><span>${icon}</span></div>
+        <div class="mile-card">
+            <div class="mile-admin admin-only">
+                <button onclick="openFolderModal(${f.id})" title="Sửa dấu mốc">✎</button>
+                <button onclick="deleteFolder(event, ${f.id})" title="Xóa dấu mốc">✕</button>
+            </div>
+            <div class="mile-meta">
+                ${f.date ? `<span>📅 ${formatBirthday(f.date)}</span>` : ""}
+                ${t ? `<span>${t.icon} ${t.label}</span>` : ""}
+                ${year ? `<span class="mile-year">Năm học ${year}</span>` : ""}
+            </div>
+            <h3 class="mile-title">${escapeHtml(f.name)}</h3>
+            ${f.desc ? `<p class="mile-desc">${escapeHtml(f.desc)}</p>` : ""}
+            ${imgs.length ? `<div class="mile-photos n${shown.length}">${thumbs}</div>` : `<div class="mile-empty">Chưa có ảnh nào ♡</div>`}
+            <div class="mile-foot"><button class="mile-open" onclick="openFolderDetail(${f.id})">📂 Xem tất cả (${total})</button></div>
+        </div>
+    </article>`;
+}
+
 function renderFolders() {
-    const grid = document.getElementById('folders-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
+    const wrap = document.getElementById("folders-grid");
+    if (!wrap) return;
+
+    // bộ lọc: năm học + loại
+    const sel = document.getElementById("mile-filter");
+    const years = [...new Set(memoryFolders.map(f => schoolYearOf(f.date)).filter(Boolean))].sort().reverse();
+    const types = Object.keys(MILE_TYPES).filter(k => memoryFolders.some(f => f.type === k));
+    if (sel) {
+        const cur = sel.value || "all";
+        sel.innerHTML = `<option value="all">Mọi năm học / loại</option>`
+            + (years.length ? `<optgroup label="Năm học">${years.map(y => `<option value="y:${y}">Năm học ${y}</option>`).join("")}</optgroup>` : "")
+            + (types.length ? `<optgroup label="Loại">${types.map(k => `<option value="t:${k}">${MILE_TYPES[k].icon} ${MILE_TYPES[k].label}</option>`).join("")}</optgroup>` : "");
+        sel.value = [...sel.options].some(o => o.value === cur) ? cur : "all";
+    }
+    const flt = sel ? sel.value : "all";
+
+    let list = memoryFolders.filter(f => {
+        if (flt.startsWith("y:")) return schoolYearOf(f.date) === flt.slice(2);
+        if (flt.startsWith("t:")) return f.type === flt.slice(2);
+        return true;
+    });
+    list.sort((a, b) => mileSortDesc ? folderSortKey(b) - folderSortKey(a) : folderSortKey(a) - folderSortKey(b));
+
+    const cnt = document.getElementById("mile-count");
+    if (cnt) cnt.textContent = `${list.length} dấu mốc`;
+
     if (memoryFolders.length === 0) {
-        grid.innerHTML = `<p class="empty-achieve">Chưa có thư mục nào.</p>`;
+        wrap.innerHTML = `<p class="empty-achieve">Chưa có dấu mốc nào. Admin hãy thêm nhé ♡</p>`;
         return;
     }
-    memoryFolders.forEach(f => {
-        const card = document.createElement('div');
-        card.className = 'folder-card';
-        card.onclick = (e) => {
-            if (e.target.classList.contains('folder-del')) return;
-            openFolderDetail(f.id);
-        };
-        card.innerHTML = `
-            <button class="folder-del" onclick="deleteFolder(event, ${f.id})">×</button>
-            <span class="folder-icon">${escapeHtml(f.icon || '📁')}</span>
-            <div class="folder-title">${escapeHtml(f.name)}</div>
-            <div class="folder-count">${(f.media || []).length} file</div>
-        `;
-        grid.appendChild(card);
-    });
+    if (list.length === 0) {
+        wrap.innerHTML = `<p class="empty-achieve">Không có dấu mốc nào khớp bộ lọc.</p>`;
+        return;
+    }
+    wrap.innerHTML = list.map(mileItemHtml).join("");
+    setupTimelineObserver();
+    requestAnimationFrame(updateTimelineProgress);
 }
+
+/* các nốt sáng dần khi cuộn tới + thanh ray tô màu theo tiến độ cuộn */
+let mileIO = null;
+function setupTimelineObserver(){
+    if (mileIO) mileIO.disconnect();
+    const items = document.querySelectorAll("#folders-grid .mile-item");
+    if (!("IntersectionObserver" in window)) { items.forEach(el => el.classList.add("lit")); return; }
+    mileIO = new IntersectionObserver(entries => {
+        entries.forEach(en => en.target.classList.toggle("lit", en.isIntersecting || en.boundingClientRect.top < 0));
+    }, { threshold: 0.2, rootMargin: "0px 0px -12% 0px" });
+    items.forEach(el => mileIO.observe(el));
+}
+function updateTimelineProgress(){
+    const tl = document.getElementById("folders-grid");
+    if (!tl || tl.offsetParent === null) return;
+    const r = tl.getBoundingClientRect();
+    if (!r.height) return;
+    const p = Math.min(1, Math.max(0, (window.innerHeight * 0.55 - r.top) / r.height));
+    tl.style.setProperty("--prog", p.toFixed(3));
+}
+window.addEventListener("scroll", updateTimelineProgress, { passive: true });
+window.addEventListener("resize", updateTimelineProgress);
+
 function openFolderDetail(id) {
     currentFolderId = id;
     const folder = memoryFolders.find(f => f.id === id);
@@ -1279,6 +1416,7 @@ function openFolderDetail(id) {
     document.getElementById('folder-detail').classList.remove('hidden');
     document.getElementById('folder-detail-title').textContent = folder.name;
     renderMedia();
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function closeFolderDetail() {
     currentFolderId = null;
@@ -1303,8 +1441,8 @@ function renderMedia() {
         if(m.type === 'video') {
             imgHtml = `<video src="${safeSrc}" controls preload="metadata"></video>`;
         } else {
-            const imgs = folder.media.filter(x=>x.type==='image').map(x=>safeUrl(x.src)).filter(Boolean);
-            imgHtml = `<img src="${safeSrc}" alt="" onclick="openFolderLightbox(${folder.id}, '${safeSrc}')">`;
+            const imgIdx = folderImages(folder).indexOf(m);
+            imgHtml = `<img src="${safeSrc}" alt="" onclick="openFolderLightbox(${folder.id}, ${imgIdx})">`;
         }
         item.innerHTML = `
             <button class="media-del" onclick="deleteMedia(${m.id})">×</button>
@@ -1313,12 +1451,12 @@ function renderMedia() {
         grid.appendChild(item);
     });
 }
-function openFolderLightbox(folderId, currentSrc) {
+function openFolderLightbox(folderId, idx) {
     const folder = memoryFolders.find(f => f.id === folderId);
     if (!folder) return;
-    const imgs = folder.media.filter(x => x.type === 'image').map(x => safeUrl(x.src)).filter(Boolean);
-    const idx = Math.max(0, imgs.indexOf(currentSrc));
-    openLightbox(imgs, idx, folder.name);
+    const imgs = folderImages(folder).map(x => rawUrl(x.src));
+    if (!imgs.length) return;
+    openLightbox(imgs, Math.max(0, Math.min(Number(idx) || 0, imgs.length - 1)), folder.name);
 }
 async function deleteMedia(id) {
     if (!confirm("Xóa file này khỏi thư mục?")) return;
@@ -1328,41 +1466,63 @@ async function deleteMedia(id) {
     await saveData();
     renderMedia();
 }
-function openAddFolderModal() {
+function openAddFolderModal() { openFolderModal(null); }
+function openFolderModal(id) {
+    const f = id ? memoryFolders.find(x => x.id === id) : null;
+    const v = {
+        name: f ? f.name : "", icon: f ? (f.icon || "📁") : "📁",
+        date: f ? (f.date || "") : new Date().toISOString().slice(0, 10),
+        type: f ? (f.type || "") : "", desc: f ? (f.desc || "") : ""
+    };
     showModal(`
-        <h3>Tạo thư mục kỷ niệm</h3>
-        <div class="form-group"><label>Tên thư mục</label><input type="text" id="f-name" maxlength="80" placeholder="VD: Tháng 3 - Dã ngoại"></div>
-        <div class="form-group"><label>Icon (emoji)</label><input type="text" id="f-icon" maxlength="10" placeholder="VD: 📁, 🌸, 🏖️" value="📁"></div>
+        <h3>${f ? "Sửa dấu mốc" : "Thêm dấu mốc"}</h3>
+        <div class="form-group"><label>Tên dấu mốc</label><input type="text" id="f-name" maxlength="80" placeholder="VD: Dã ngoại Đại Lải" value="${escapeHtml(v.name)}"></div>
+        <div class="form-group"><label>Ngày diễn ra</label><input type="date" id="f-date" value="${escapeHtml(v.date)}"></div>
+        <div class="form-group"><label>Loại</label>
+            <select id="f-type"><option value="">-- Không chọn --</option>
+            ${Object.entries(MILE_TYPES).map(([k, t]) => `<option value="${k}" ${v.type === k ? "selected" : ""}>${t.icon} ${t.label}</option>`).join("")}
+            </select>
+        </div>
+        <div class="form-group"><label>Icon (emoji)</label><input type="text" id="f-icon" maxlength="10" placeholder="VD: 🌸, 🏖️" value="${escapeHtml(v.icon)}"></div>
+        <div class="form-group"><label>Mô tả ngắn</label><textarea id="f-desc" maxlength="500" placeholder="Kể đôi câu về dấu mốc này...">${escapeHtml(v.desc)}</textarea></div>
         <div class="modal-actions">
             <button class="btn-cancel" onclick="closeModal()">Hủy</button>
-            <button class="btn-submit" id="btn-save-folder" onclick="submitAddFolder()">Tạo</button>
+            <button class="btn-submit" id="btn-save-folder" onclick="submitFolder(${f ? f.id : "null"})">${f ? "Lưu" : "Tạo"}</button>
         </div>
     `);
 }
 
-async function submitAddFolder() {
+async function submitFolder(id) {
     const btnSave = document.getElementById("btn-save-folder");
     if (btnSave && btnSave.disabled) return;
 
     const name = document.getElementById('f-name').value.trim();
     const icon = document.getElementById('f-icon').value.trim() || '📁';
-    if (!name) return alert("Nhập tên thư mục!");
-    
-    if (btnSave) { btnSave.disabled = true; btnSave.style.opacity = "0.6"; btnSave.innerText = "Đang tạo..."; }
+    const date = document.getElementById('f-date').value;
+    const type = document.getElementById('f-type').value;
+    const desc = document.getElementById('f-desc').value.trim();
+    if (!name) return alert("Nhập tên dấu mốc!");
 
+    if (btnSave) { btnSave.disabled = true; btnSave.style.opacity = "0.6"; btnSave.innerText = "Đang lưu..."; }
     try {
-        memoryFolders.push({ id: Date.now(), name, icon, media: [] });
-        await saveData(); 
-        renderFolders(); 
+        if (id) {
+            const f = memoryFolders.find(x => x.id === id);
+            if (f) Object.assign(f, { name, icon, date, type, desc });
+            if (currentFolderId === id) document.getElementById('folder-detail-title').textContent = name;
+        } else {
+            memoryFolders.push({ id: Date.now(), name, icon, date, type, desc, media: [] });
+        }
+        await saveData();
+        renderFolders();
         closeModal();
-    } catch(e) {
-        alert("Lỗi khi tạo thư mục!");
-        if (btnSave) { btnSave.disabled = false; btnSave.style.opacity = "1"; btnSave.innerText = "Tạo"; }
+    } catch (e) {
+        alert("Lỗi khi lưu dấu mốc!");
+        if (btnSave) { btnSave.disabled = false; btnSave.style.opacity = "1"; btnSave.innerText = id ? "Lưu" : "Tạo"; }
     }
 }
 async function deleteFolder(e, id) {
-    e.stopPropagation();
-    if (confirm("Xóa thư mục này và toàn bộ file bên trong?")) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (confirm("Xóa dấu mốc này và toàn bộ ảnh/video bên trong?")) {
         memoryFolders = memoryFolders.filter(f => f.id !== id);
         await saveData(); renderFolders();
     }
@@ -1704,7 +1864,7 @@ function postHtml(p){
         <div class="cmt">
             ${isAdminComment && safeAdminPhoto 
             ? `<img src="${safeAdminPhoto}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;">` 
-            : `<div class="cmt-avatar" style="${isAdminComment ? 'background:#0f2a22;color:#38d9a9;' : ''}">${escapeHtml((c.name || "?").trim().charAt(0).toUpperCase())}</div>`
+            : `<div class="cmt-avatar" style="${isAdminComment ? 'background:var(--success-soft);color:#38d9a9;' : ''}">${escapeHtml((c.name || "?").trim().charAt(0).toUpperCase())}</div>`
             }
             <div>
                 <div class="cmt-bubble">
@@ -1717,7 +1877,7 @@ function postHtml(p){
     }).join("");
 
     const savedName = isAdmin ? "Admin" : escapeHtml(localStorage.getItem('class_visitor') || "");
-    const readonly = isAdmin ? 'readonly style="background:#1f2e28;color:#38d9a9;font-weight:700;"' : '';
+    const readonly = isAdmin ? 'readonly style="background:var(--success-soft);color:#38d9a9;font-weight:700;"' : '';
 
     return `
         ${pinBadge}
@@ -1783,23 +1943,127 @@ async function togglePin(id) {
     renderPosts(); // Tải lại bảng tin để xếp nó lên đầu
 }
 
-let lb={list:[],i:0,caps:""};
-function openLightbox(list,i=0,caps=""){lb={list,i,caps};renderLightbox();document.getElementById("lightbox").classList.remove("hidden");}
-function renderLightbox(){
-    const multi=lb.list.length>1; const cap=Array.isArray(lb.caps)?(lb.caps[lb.i]||""):lb.caps;
-    document.getElementById("lb-img").src=lb.list[lb.i] || "";
-    document.getElementById("lb-prev").style.display=multi?"block":"none";
-    document.getElementById("lb-next").style.display=multi?"block":"none";
-    document.getElementById("lb-cap").textContent=[multi?`${lb.i+1}/${lb.list.length}`:"",cap].filter(Boolean).join(" · ");
+const LB_FRAMES = [
+    { k: "classic",  n: "Cổ điển" },
+    { k: "polaroid", n: "Polaroid" },
+    { k: "neon",     n: "Neon" },
+    { k: "pastel",   n: "Pastel" },
+    { k: "minimal",  n: "Tối giản" }
+];
+let lb = { list: [], i: 0, caps: "" };
+let lbFrame = 0, lbZoomed = false;
+try {
+    const savedFrame = LB_FRAMES.findIndex(f => f.k === localStorage.getItem("class_lb_frame"));
+    if (savedFrame >= 0) lbFrame = savedFrame;
+} catch (e) {}
+
+function openLightbox(list, i = 0, caps = "") {
+    list = (list || []).map(u => String(u || "").replace(/&amp;/g, "&")).filter(Boolean);
+    if (!list.length) return;
+    lb = { list, i: Math.min(Math.max(0, i), list.length - 1), caps };
+    lbZoomed = false;
+    renderLightbox();
+    document.getElementById("lightbox").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
 }
-function lbStep(d){lb.i=(lb.i+d+lb.list.length)%lb.list.length;renderLightbox();}
-function closeLightbox(){document.getElementById("lightbox").classList.add("hidden");document.getElementById("lb-img").src="";}
-document.addEventListener("keydown",e=>{
-    if(document.getElementById("lightbox").classList.contains("hidden")) return;
-    if(e.key==="Escape") closeLightbox();
-    if(e.key==="ArrowLeft"&&lb.list.length>1) lbStep(-1);
-    if(e.key==="ArrowRight"&&lb.list.length>1) lbStep(1);
+function renderLightbox() {
+    const multi = lb.list.length > 1;
+    const cap = Array.isArray(lb.caps) ? (lb.caps[lb.i] || "") : lb.caps;
+    const img = document.getElementById("lb-img");
+    const frame = document.getElementById("lb-frame");
+    const f = LB_FRAMES[lbFrame];
+    frame.className = "lb-frame frame-" + f.k + (lbZoomed ? " zoomed" : "");
+    img.style.transformOrigin = "center";
+    img.src = lb.list[lb.i];
+    img.alt = cap || "";
+    document.getElementById("lb-frame-name").textContent = f.n;
+    document.getElementById("lb-prev").style.display = multi ? "block" : "none";
+    document.getElementById("lb-next").style.display = multi ? "block" : "none";
+    document.getElementById("lb-count").textContent = multi ? `${lb.i + 1} / ${lb.list.length}` : "1 ảnh";
+    document.getElementById("lb-cap").textContent = cap || "";
+    document.getElementById("lb-download").href = lb.list[lb.i];
+
+    const th = document.getElementById("lb-thumbs");
+    if (multi) {
+        th.style.display = "flex";
+        th.innerHTML = lb.list.slice(0, 120).map((u, k) =>
+            `<button class="lb-thumb ${k === lb.i ? "on" : ""}" onclick="lbGo(${k})"><img src="${escapeHtml(u)}" alt="" loading="lazy"></button>`).join("");
+        const on = th.querySelector(".on");
+        if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
+        [1, -1].forEach(d => { const n = new Image(); n.src = lb.list[(lb.i + d + lb.list.length) % lb.list.length]; });
+    } else {
+        th.style.display = "none"; th.innerHTML = "";
+    }
+}
+function lbGo(k) { lb.i = k; lbZoomed = false; renderLightbox(); }
+function lbStep(d) { lb.i = (lb.i + d + lb.list.length) % lb.list.length; lbZoomed = false; renderLightbox(); }
+function lbFrameNext() {
+    lbFrame = (lbFrame + 1) % LB_FRAMES.length;
+    try { localStorage.setItem("class_lb_frame", LB_FRAMES[lbFrame].k); } catch (e) {}
+    renderLightbox();
+}
+function lbSetOrigin(e) {
+    const inner = document.querySelector("#lb-frame .lb-inner");
+    const img = document.getElementById("lb-img");
+    if (!inner) return;
+    const r = inner.getBoundingClientRect();
+    const x = Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100));
+    const y = Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100));
+    img.style.transformOrigin = `${x}% ${y}%`;
+}
+function lbZoomToggle(ev) {
+    lbZoomed = !lbZoomed;
+    document.getElementById("lb-frame").classList.toggle("zoomed", lbZoomed);
+    if (lbZoomed && ev && ev.clientX !== undefined) lbSetOrigin(ev);
+    else document.getElementById("lb-img").style.transformOrigin = "center";
+}
+function closeLightbox() {
+    document.getElementById("lightbox").classList.add("hidden");
+    document.getElementById("lb-img").removeAttribute("src");
+    document.body.style.overflow = "";
+    lbZoomed = false;
+}
+document.getElementById("lb-img").addEventListener("click", e => lbZoomToggle(e));
+document.getElementById("lb-img").addEventListener("mousemove", e => { if (lbZoomed) lbSetOrigin(e); });
+document.addEventListener("keydown", e => {
+    if (document.getElementById("lightbox").classList.contains("hidden")) return;
+    if (e.key === "Escape") closeLightbox();
+    if (e.key === "ArrowLeft" && lb.list.length > 1) lbStep(-1);
+    if (e.key === "ArrowRight" && lb.list.length > 1) lbStep(1);
+    if (e.key === "f" || e.key === "F") lbFrameNext();
+    if (e.key === "z" || e.key === "Z") lbZoomToggle();
 });
+(function () {
+    const el = document.getElementById("lightbox");
+    let sx = 0, sy = 0;
+    el.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener("touchend", e => {
+        if (lbZoomed || lb.list.length < 2) return;
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) lbStep(dx < 0 ? 1 : -1);
+    }, { passive: true });
+})();
+
+/* Bấm vào BẤT KỲ ảnh nào trên web (thành viên, thành tích, dấu mốc, sự kiện...) => mở khung xem ảnh.
+   Ảnh nào đã có sẵn onclick riêng (ảnh bài viết, thư mục...) thì giữ nguyên cách cũ. */
+document.addEventListener("click", e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.closest("#lightbox, .heart-bubble, .mention-dropdown, .post-preview, .avatar-circle, a, button, [onclick]")) return;
+    const isWeb = x => /^https?:/i.test(x.currentSrc || x.src || "");
+    if (!isWeb(img)) return;                        // bỏ qua ảnh mặc định dạng data:
+    const box = img.closest(".post-grid, .mile-photos, .achieve-grid, .marquee, .media-grid, .home-moments, #events-feed, .modal-card");
+    const nodes = box ? [...box.querySelectorAll("img")].filter(x => isWeb(x) && !x.closest("a, button, [onclick]")) : [img];
+    const urls = [], caps = []; let idx = 0;
+    nodes.forEach(x => {
+        const u = x.currentSrc || x.src;
+        let k = urls.indexOf(u);
+        if (k === -1) { urls.push(u); caps.push(x.dataset.cap || x.alt || ""); k = urls.length - 1; }
+        if (x === img) idx = k;
+    });
+    openLightbox(urls, idx, caps);
+});
+
 
 function renderBirthdays(){
     const banner=document.getElementById("birthday-banner"); if(!banner) return;
@@ -1891,7 +2155,7 @@ function openImportTKBJsonModal() {
             Dán đoạn mã TKB vào ô bên dưới. Bạn có thể dán đoạn text thô (không cần ngoặc nhọn bọc ngoài).
         </p>
         <div class="form-group">
-            <textarea id="tkb-json-input" style="width:100%; min-height:250px; font-family:monospace; font-size:13px; padding:10px; border-radius:10px; border:1px solid var(--line); background:#0f0f12; color:var(--text);">${escapeHtml(currentJson)}</textarea>
+            <textarea id="tkb-json-input" style="width:100%; min-height:250px; font-family:monospace; font-size:13px; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--field); color:var(--text);">${escapeHtml(currentJson)}</textarea>
         </div>
         <div class="modal-actions">
             <button class="btn-cancel" onclick="closeModal()">Hủy</button>
@@ -2505,22 +2769,142 @@ async function submitAdminLogin(){
 function toggleTheme() {
     document.body.classList.toggle('light-mode');
     const isLight = document.body.classList.contains('light-mode');
+    document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
     document.getElementById('theme-toggle-btn').innerText = isLight ? '☀️' : '🌙';
     localStorage.setItem('class_theme', isLight ? 'light' : 'dark');
+    if (typeof drawWheel === 'function') drawWheel(currentAngle);   // vẽ lại vòng quay theo màu mới
 }
 if (localStorage.getItem('class_theme') === 'light') {
     document.body.classList.add('light-mode');
+    document.documentElement.style.colorScheme = 'light';
     document.addEventListener('DOMContentLoaded', () => {
         const btn = document.getElementById('theme-toggle-btn');
         if(btn) btn.innerText = '☀️';
     });
 }
 
+
+/* ===================== TRANG CHỦ MỚI ===================== */
+let heroReady = false, lastHomeStats = "", momentsSeed = Date.now() % 1000000;
+
+function countPhotos(){
+    let n = 0;
+    memoryFolders.forEach(f => n += (f.media || []).length);
+    posts.forEach(p => n += (p.images || []).length);
+    return n;
+}
+function countUp(el, to){
+    if (!el) return;
+    const from = parseInt(el.textContent) || 0;
+    if (from === to) { el.textContent = to; return; }
+    const t0 = performance.now(), dur = 900;
+    (function step(t){
+        const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(from + (to - from) * e);
+        if (p < 1) requestAnimationFrame(step);
+    })(t0);
+}
+function initHeroEffects(){
+    if (heroReady) return;
+    heroReady = true;
+    const sp = document.getElementById("hero-sparkles");
+    if (sp) {
+        const marks = ["✦", "✿", "♡", "✧"];
+        let h = "";
+        for (let i = 0; i < 22; i++) {
+            h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 6).toFixed(1)}s;--s:${Math.round(10 + Math.random() * 14)}px">${marks[i % 4]}</i>`;
+        }
+        sp.innerHTML = h;
+    }
+    const t = document.getElementById("hero-typed");
+    if (!t) return;
+    const phrases = [
+        "Every moment matters ✿",
+        "Cùng nhau viết tiếp thanh xuân ♡",
+        "12A1 — một tập thể, một gia đình",
+        "Hôm nay của chúng ta là kỷ niệm của mai sau ✦"
+    ];
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { t.textContent = phrases[0]; return; }
+    let pi = 0, ci = 0, del = false;
+    (function tick(){
+        if (!document.body.contains(t)) return;
+        const p = phrases[pi];
+        if (t.offsetParent !== null) { ci += del ? -1 : 1; t.textContent = p.slice(0, ci); }
+        let wait = del ? 30 : 65;
+        if (!del && ci >= p.length) { wait = 1800; del = true; }
+        else if (del && ci <= 0) { del = false; pi = (pi + 1) % phrases.length; wait = 400; }
+        setTimeout(tick, wait);
+    })();
+}
+function renderTodayCard(){
+    const box = document.getElementById("today-body");
+    if (!box) return;
+    const now = new Date(), idx = (now.getDay() + 6) % 7, day = TKB_DAYS[idx];
+    const dEl = document.getElementById("today-date");
+    if (dEl) dEl.textContent = `${day}, ${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
+    const dayData = (scheduleData && scheduleData[day]) || {};
+    const sang = TKB_PERIODS_SANG.map(t => [t, dayData[t]]).filter(x => x[1]);
+    const chieu = TKB_PERIODS_CHIEU.map((t, i) => [i + 1, dayData[t]]).filter(x => x[1]);
+    if (!sang.length && !chieu.length) {
+        box.innerHTML = `<p class="muted-line">${idx === 6 ? "Chủ nhật — nghỉ ngơi nạp năng lượng thôi ♡" : "Hôm nay chưa có tiết học nào được nhập 🎉"}</p>`;
+        return;
+    }
+    const row = (label, arr) => arr.length
+        ? `<div class="today-row"><b>${label}</b><div>${arr.map(([t, m]) => `<span class="today-chip"><em>T${t}</em>${escapeHtml(m)}</span>`).join("")}</div></div>` : "";
+    box.innerHTML = row("Sáng", sang) + row("Chiều", chieu);
+}
+function renderBdaySoon(){
+    const box = document.getElementById("bday-soon-body");
+    if (!box) return;
+    const list = members
+        .filter(m => m.birthday && /^\d{4}-\d{2}-\d{2}$/.test(m.birthday))
+        .map(m => ({ m, ...nextBirthday(m.birthday) }))
+        .sort((a, b) => a.days - b.days).slice(0, 3);
+    if (!list.length) { box.innerHTML = `<p class="muted-line">Chưa có ngày sinh nào được nhập.</p>`; return; }
+    box.innerHTML = list.map(x => {
+        const dd = String(x.date.getDate()).padStart(2, "0") + "/" + String(x.date.getMonth() + 1).padStart(2, "0");
+        return `<div class="bd-row">
+            <span class="bd-ico">${x.days === 0 ? "🎂" : "🎈"}</span>
+            <div class="bd-info"><b>${escapeHtml(x.m.name)}</b><span>${dd} · tròn ${x.age} tuổi</span></div>
+            <span class="bd-days ${x.days === 0 ? "today" : ""}">${x.days === 0 ? "Hôm nay!" : `còn ${x.days} ngày`}</span>
+        </div>`;
+    }).join("");
+}
+function seededRand(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function shuffleMoments(){ momentsSeed = Math.floor(Math.random() * 1e6); renderMoments(); }
+function renderMoments(){
+    const sec = document.getElementById("home-moments-section"), box = document.getElementById("home-moments");
+    if (!sec || !box) return;
+    const all = [];
+    memoryFolders.forEach(f => folderImages(f).forEach(m => all.push({ src: rawUrl(m.src), cap: f.name || "" })));
+    if (!all.length) { sec.classList.add("hidden"); return; }
+    sec.classList.remove("hidden");
+    const rnd = seededRand(momentsSeed), arr = [...all];
+    for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    const pick = arr.slice(0, 6);
+    box.classList.toggle("few", pick.length < 6);
+    box.innerHTML = pick.map(p =>
+        `<figure><img class="zoomable" src="${escapeHtml(p.src)}" alt="${escapeHtml(p.cap)}" data-cap="${escapeHtml(p.cap)}" loading="lazy"></figure>`).join("");
+}
+function renderHome(){
+    if (!document.getElementById("home-hero")) return;
+    initHeroEffects();
+    const stats = { members: members.length, teachers: teachers.length, achieve: achievements.length, photos: countPhotos() };
+    const key = JSON.stringify(stats);
+    if (key !== lastHomeStats) {
+        lastHomeStats = key;
+        Object.entries(stats).forEach(([k, v]) => countUp(document.getElementById("stat-" + k), v));
+    }
+    renderTodayCard();
+    renderBdaySoon();
+    renderMoments();
+}
+
 let scrollObserver = null;
 
 function initScrollReveal() {
     if (scrollObserver) scrollObserver.disconnect();
-    const elementsToReveal = document.querySelectorAll('.post-card, .achieve-card, .folder-card, .countdown-card, .event-post-card');
+    const elementsToReveal = document.querySelectorAll('.post-card, .countdown-card, .event-post-card');
     
     scrollObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {

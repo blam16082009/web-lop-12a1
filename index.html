@@ -47,7 +47,73 @@
 
 <main class="layout">
     <section id="home-page" class="page">
-        <div class="home-grid">
+        <div class="home-hero" id="home-hero">
+            <div class="hero-bg">
+                <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
+                <div class="hero-sparkles" id="hero-sparkles"></div>
+            </div>
+            <div class="hero-content">
+                <span class="tag">✿ WELCOME TO OUR CLASS</span>
+                <h1 class="hero-title"><span class="hero-grad">12A1</span> <span class="hero-dot">·</span> <span class="hero-grad">K59</span></h1>
+                <p class="hero-typed"><span id="hero-typed"></span><i class="caret"></i></p>
+                <p class="hero-sub">Nơi lưu giữ kỷ niệm, thời khóa biểu và những khoảnh khắc không bao giờ cũ của tập thể 12A1.</p>
+                <div class="hero-cta">
+                    <button class="primary-btn" onclick="showPage('memory')">✨ Khám phá kỷ niệm</button>
+                    <button class="hero-ghost" onclick="document.getElementById('home-feed').scrollIntoView({behavior:'smooth'})">📰 Xem bảng tin</button>
+                </div>
+                <div class="hero-stats">
+                    <div class="hero-stat"><strong id="stat-members">0</strong><span>Thành viên</span></div>
+                    <div class="hero-stat"><strong id="stat-teachers">0</strong><span>Thầy cô</span></div>
+                    <div class="hero-stat"><strong id="stat-achieve">0</strong><span>Thành tích</span></div>
+                    <div class="hero-stat"><strong id="stat-photos">0</strong><span>Ảnh &amp; video</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="home-widgets">
+            <div class="hw-card">
+                <h3>📅 Hôm nay học gì? <small id="today-date"></small></h3>
+                <div id="today-body"></div>
+            </div>
+            <div class="hw-card">
+                <h3>🎂 Sinh nhật sắp tới</h3>
+                <div id="bday-soon-body"></div>
+            </div>
+        </div>
+
+        <div class="home-section">
+            <div class="hs-head">
+                <div><h2>🏆 Vinh danh <span>của lớp</span></h2><p>Những nỗ lực đáng tự hào của các thành viên 12A1.</p></div>
+                <button class="hs-link" onclick="showPage('achieve')">Xem tất cả →</button>
+            </div>
+            <div class="marquee" id="home-achieve-marquee"></div>
+        </div>
+
+        <div class="home-section" id="home-moments-section">
+            <div class="hs-head">
+                <div><h2>📸 Khoảnh khắc <span>ngẫu nhiên</span></h2><p>Chạm vào ảnh để xem lớn.</p></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="hs-link" onclick="shuffleMoments()">🔀 Xáo trộn</button>
+                    <button class="hs-link" onclick="showPage('memory')">Xem hành trình →</button>
+                </div>
+            </div>
+            <div class="home-moments" id="home-moments"></div>
+        </div>
+
+        <div class="home-section">
+            <div class="hs-head"><div><h2>🚀 Khám phá <span>nhanh</span></h2></div></div>
+            <div class="quick-grid">
+                <button class="quick-card" onclick="showPage('members')"><span>👥</span>Thành viên</button>
+                <button class="quick-card" onclick="showPage('teachers')"><span>🍎</span>Thầy cô</button>
+                <button class="quick-card" onclick="showPage('schedule')"><span>📅</span>Thời khóa biểu</button>
+                <button class="quick-card" onclick="showPage('events')"><span>🎉</span>Sự kiện</button>
+                <button class="quick-card" onclick="showPage('wheel')"><span>🎡</span>Vòng quay</button>
+                <button class="quick-card" onclick="showPage('achieve')"><span>🏆</span>Thành tích</button>
+                <button class="quick-card" onclick="showPage('memory')"><span>📸</span>Kỷ niệm</button>
+            </div>
+        </div>
+
+        <div class="home-grid" id="home-feed">
             <div class="feed-wrap">
                 <div id="birthday-banner" class="birthday-banner hidden"></div>
                 <h1 class="feed-title">📰 Bảng tin lớp 12A1</h1>
@@ -63,8 +129,8 @@
                             <label style="font-size:13px; color:var(--deep); font-weight:bold;">🔗 Gắn Thẻ Link</label>
                             <button type="button" onclick="toggleLinkAttachment()" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:12px; font-weight:bold;">✕ Hủy gắn link</button>
                         </div>
-                        <input type="text" id="post-link-title" placeholder="Nhập tiêu đề bài viết (VD: Cả lớp vào bình chọn nhé)..." style="width:100%; margin-bottom:10px; padding:10px; border-radius:8px; background:#0f0f12; color:var(--text); border:1px solid var(--line); outline:none;">
-                        <input type="url" id="post-link-url" placeholder="Dán đường link vào đây (https://...)" style="width:100%; padding:10px; border-radius:8px; background:#0f0f12; color:var(--text); border:1px solid var(--line); outline:none;">
+                        <input type="text" id="post-link-title" placeholder="Nhập tiêu đề bài viết (VD: Cả lớp vào bình chọn nhé)..." style="width:100%; margin-bottom:10px; padding:10px; border-radius:8px; background:var(--field); color:var(--text); border:1px solid var(--line); outline:none;">
+                        <input type="url" id="post-link-url" placeholder="Dán đường link vào đây (https://...)" style="width:100%; padding:10px; border-radius:8px; background:var(--field); color:var(--text); border:1px solid var(--line); outline:none;">
                         <div style="font-size:11px; color:var(--muted); margin-top:8px;">* Mẹo: Bấm "Thêm ảnh" bên dưới để tải lên 1 tấm ảnh làm ảnh bìa cho Link.</div>
                     </div>
                     <!-- KẾT THÚC: Khung nhập Link -->
@@ -193,24 +259,24 @@
                     <div id="timer-display" style="font-size:clamp(36px,8vw,64px); font-weight:800; color:var(--text); letter-spacing:2px; font-variant-numeric:tabular-nums; line-height:1.2;">00:00:00</div>
                     <div style="display:flex; gap:6px; justify-content:center; align-items:flex-start; margin:18px 0;">
                         <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
-                            <input type="number" id="timer-hour" min="0" max="99" value="0" style="width:72px; padding:9px 6px; border:1px solid var(--line); border-radius:10px; background:#0f0f12; color:var(--text); outline:none; text-align:center; font-size:18px; font-weight:700;">
+                            <input type="number" id="timer-hour" min="0" max="99" value="0" style="width:72px; padding:9px 6px; border:1px solid var(--line); border-radius:10px; background:var(--field); color:var(--text); outline:none; text-align:center; font-size:18px; font-weight:700;">
                             <span style="color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:0.5px;">Giờ</span>
                         </div>
                         <span style="color:var(--muted); font-size:22px; font-weight:700; margin-top:8px;">:</span>
                         <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
-                            <input type="number" id="timer-min" min="0" max="59" value="0" style="width:72px; padding:9px 6px; border:1px solid var(--line); border-radius:10px; background:#0f0f12; color:var(--text); outline:none; text-align:center; font-size:18px; font-weight:700;">
+                            <input type="number" id="timer-min" min="0" max="59" value="0" style="width:72px; padding:9px 6px; border:1px solid var(--line); border-radius:10px; background:var(--field); color:var(--text); outline:none; text-align:center; font-size:18px; font-weight:700;">
                             <span style="color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:0.5px;">Phút</span>
                         </div>
                         <span style="color:var(--muted); font-size:22px; font-weight:700; margin-top:8px;">:</span>
                         <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
-                            <input type="number" id="timer-sec" min="0" max="59" value="0" style="width:72px; padding:9px 6px; border:1px solid var(--line); border-radius:10px; background:#0f0f12; color:var(--text); outline:none; text-align:center; font-size:18px; font-weight:700;">
+                            <input type="number" id="timer-sec" min="0" max="59" value="0" style="width:72px; padding:9px 6px; border:1px solid var(--line); border-radius:10px; background:var(--field); color:var(--text); outline:none; text-align:center; font-size:18px; font-weight:700;">
                             <span style="color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:0.5px;">Giây</span>
                         </div>
                     </div>
                     <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                         <button class="primary-btn" style="margin:0; padding:11px 24px;" onclick="startTimer()">▶ Bắt đầu</button>
-                        <button class="primary-btn" style="margin:0; padding:11px 24px; background:#2a2a33;" onclick="pauseTimer()">⏸ Tạm dừng</button>
-                        <button class="primary-btn" style="margin:0; padding:11px 24px; background:#3a1f25; color:#ff8787;" onclick="resetTimer()">⟲ Đặt lại</button>
+                        <button class="primary-btn" style="margin:0; padding:11px 24px; background:var(--btn-neutral);" onclick="pauseTimer()">⏸ Tạm dừng</button>
+                        <button class="primary-btn" style="margin:0; padding:11px 24px; background:var(--danger-soft); color:var(--danger-text);" onclick="resetTimer()">⟲ Đặt lại</button>
                     </div>
                 </div>
             </div>
@@ -229,13 +295,13 @@
                 <div id="wheel-visual-container" style="position:relative; width:min(420px, 100%); min-height:420px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;">
                     <div id="wheel-canvas-container" style="position:relative; width:420px; height:420px;">
                         <div style="position:absolute; top:-18px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:16px solid transparent; border-right:16px solid transparent; border-top:32px solid var(--danger); z-index:10; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));"></div>
-                        <canvas id="wheel-canvas" width="420" height="420" style="width:100%; height:100%; border-radius:50%; box-shadow:0 10px 30px rgba(0,0,0,0.5); border:6px solid var(--purple);"></canvas>
-                        <button onclick="startWheel()" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:80px; height:80px; border-radius:50%; background:var(--purple); color:#fff; border:none; font-weight:800; font-size:16px; box-shadow:0 4px 15px rgba(0,0,0,0.4); cursor:pointer; z-index:5;">QUAY</button>
+                        <canvas id="wheel-canvas" width="420" height="420" style="width:100%; height:100%; border-radius:50%; box-shadow:var(--shadow); border:6px solid var(--purple);"></canvas>
+                        <button onclick="startWheel()" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:80px; height:80px; border-radius:50%; background:var(--purple); color:#fff; border:none; font-weight:800; font-size:16px; box-shadow:0 4px 15px rgba(110,80,170,.35); cursor:pointer; z-index:5;">QUAY</button>
                     </div>
                 </div>
 
                 <div id="wheel-settings-panel" style="flex:1; min-width:340px; max-width:520px; background:var(--card2); padding:22px; border-radius:18px; border:1px solid var(--line); text-align:left;">
-                    <div style="display:flex; gap:10px; margin-bottom:15px; background:#0f0f12; padding:4px; border-radius:10px; border:1px solid var(--line);">
+                    <div style="display:flex; gap:10px; margin-bottom:15px; background:var(--field); padding:4px; border-radius:10px; border:1px solid var(--line);">
                         <button id="mode-name-btn" onclick="switchWheelMode('name')" style="flex:1; padding:8px; border:none; border-radius:8px; font-weight:700; font-size:13px; background:var(--purple); color:#fff; cursor:pointer; transition:0.2s;">Quay Tên</button>
                         <button id="mode-number-btn" onclick="switchWheelMode('number')" style="flex:1; padding:8px; border:none; border-radius:8px; font-weight:700; font-size:13px; background:transparent; color:var(--muted); cursor:pointer; transition:0.2s;">Random Số</button>
                     </div>
@@ -243,9 +309,9 @@
                     <div id="wheel-number-config" class="hidden" style="margin-bottom:15px; background:var(--card); padding:12px; border-radius:10px; border:1px solid var(--line);">
                         <label style="font-size:12px; font-weight:700; color:var(--deep); margin-bottom:8px; display:block;">⚙️ Cài đặt khoảng số:</label>
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:nowrap;">
-                            <input type="number" id="num-from" value="1" placeholder="Từ số" aria-label="Số bắt đầu" style="min-width:0; width:0; flex:1; padding:10px 8px; border:1px solid var(--line); border-radius:8px; background:#0f0f12; color:var(--text); outline:none;">
+                            <input type="number" id="num-from" value="1" placeholder="Từ số" aria-label="Số bắt đầu" style="min-width:0; width:0; flex:1; padding:10px 8px; border:1px solid var(--line); border-radius:8px; background:var(--field); color:var(--text); outline:none;">
                             <span style="color:var(--muted); font-weight:bold; flex-shrink:0;">đến</span>
-                            <input type="number" id="num-to" value="10" placeholder="Đến số" aria-label="Số kết thúc" style="min-width:0; width:0; flex:1; padding:10px 8px; border:1px solid var(--line); border-radius:8px; background:#0f0f12; color:var(--text); outline:none;">
+                            <input type="number" id="num-to" value="10" placeholder="Đến số" aria-label="Số kết thúc" style="min-width:0; width:0; flex:1; padding:10px 8px; border:1px solid var(--line); border-radius:8px; background:var(--field); color:var(--text); outline:none;">
                             <button class="primary-btn" style="flex:1.35; min-width:115px; margin:0; padding:10px 8px; font-size:13px; white-space:nowrap;" onclick="generateNumberWheel()">Tạo vòng quay số</button>
                         </div>
                     </div>
@@ -263,13 +329,13 @@
                             <label style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:5px; display:block;">Thời gian quay (giây):</label>
                             <div style="display:flex; align-items:center; gap:8px;">
                                 <button onclick="adjustDuration(-0.2)" style="background:var(--chip); color:var(--deep); border:1px solid var(--line); width:38px; height:38px; border-radius:10px; font-weight:bold; font-size:18px; cursor:pointer;" type="button">-</button>
-                                <input type="text" id="wheel-duration-input" value="5.0" readonly style="flex:1; text-align:center; padding:9px; border:1px solid var(--line); border-radius:10px; background:#0f0f12; color:var(--text); outline:none; font-weight:bold; font-size:15px;">
+                                <input type="text" id="wheel-duration-input" value="5.0" readonly style="flex:1; text-align:center; padding:9px; border:1px solid var(--line); border-radius:10px; background:var(--field); color:var(--text); outline:none; font-weight:bold; font-size:15px;">
                                 <button onclick="adjustDuration(0.2)" style="background:var(--chip); color:var(--deep); border:1px solid var(--line); width:38px; height:38px; border-radius:10px; font-weight:bold; font-size:18px; cursor:pointer;" type="button">+</button>
                             </div>
                         </div>
 
                         <div style="display:flex; gap:8px; margin-bottom:12px;">
-                            <input type="text" id="wheel-input-name" placeholder="Thêm tên mới..." maxlength="50" style="flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:#0f0f12; color:var(--text); outline:none;">
+                            <input type="text" id="wheel-input-name" placeholder="Thêm tên mới..." maxlength="50" style="flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--field); color:var(--text); outline:none;">
                             <button class="primary-btn" style="margin:0; padding:9px 16px; font-size:13px;" onclick="addWheelItem()" type="button">Thêm</button>
                         </div>
                         
@@ -283,7 +349,7 @@
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                             <label style="font-size:12px; font-weight:700; color:var(--muted);">Danh sách tham gia (<span id="wheel-count-lbl">0</span> người được chọn):</label>
                         </div>
-                        <div style="max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; padding:10px; background:#0f0f12; display:flex; flex-direction:column; gap:8px;" id="wheel-items-list"></div>
+                        <div style="max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; padding:10px; background:var(--field); display:flex; flex-direction:column; gap:8px;" id="wheel-items-list"></div>
                     </div>
                 </div>
             </div>
@@ -301,7 +367,7 @@
                 <table class="tkb-table">
                     <thead>
                         <tr>
-                            <th class="tkb-side" style="background:#1e1c33!important;color:var(--muted)!important;width:80px;font-size:12px;"></th>
+                            <th class="tkb-side" style="background:var(--head)!important;color:var(--muted)!important;width:80px;font-size:12px;"></th>
                             <th>Thứ 2</th>
                             <th>Thứ 3</th>
                             <th>Thứ 4</th>
@@ -319,13 +385,18 @@
 
     <section id="achieve-page" class="page hidden">
         <div class="full-page-card" style="background:transparent;border:none;box-shadow:none;">
-            <div class="achieve-hero" style="border-radius:24px; margin-bottom:20px;">
+            <div class="achieve-hero" style="border-radius:24px; margin-bottom:14px;">
                 <span class="tag">ACHIEVEMENTS</span>
-                <h1>Thành tích <span>của lớp mình</span></h1>
+                <h1>Vinh danh <span>thành tích lớp mình</span></h1>
                 <p>Những nỗ lực đáng tự hào của các thành viên 12A1.</p>
                 <button class="primary-btn admin-only" style="margin-top:15px;" onclick="openAchieveModal(-1)">+ Thêm thành tích</button>
             </div>
-            <div class="achieve-grid" id="achieve-grid"></div>
+            <div class="achieve-viewbar">
+                <span id="achieve-count"></span>
+                <button class="primary-btn" id="achieve-viewall-btn" onclick="toggleAchieveView()">Xem tất cả →</button>
+            </div>
+            <div class="marquee" id="achieve-marquee"></div>
+            <div class="achieve-grid hidden" id="achieve-grid"></div>
         </div>
     </section>
 
@@ -333,21 +404,25 @@
         <div class="full-page-card">
             <div class="achieve-hero">
                 <span class="tag">MEMORIES</span>
-                <h1>Kỷ niệm <span>của lớp mình</span></h1>
-                <p>Nơi lưu giữ những khoảnh khắc đẹp nhất qua từng tháng.</p>
+                <h1>Dấu mốc <span>hành trình</span></h1>
+                <p>Những cột mốc sáng lên trên đường ray ký ức.</p>
             </div>
-            
+
             <div id="folder-view">
-                <div class="folder-header-bar">
-                    <h2 style="font-size:18px;">📁 Thư mục</h2>
-                    <button class="primary-btn admin-only" style="margin:0;padding:8px 14px;font-size:12px;" onclick="openAddFolderModal()">+ Tạo thư mục</button>
+                <div class="mile-toolbar">
+                    <select id="mile-filter" onchange="renderFolders()" aria-label="Lọc dấu mốc"><option value="all">Mọi năm học / loại</option></select>
+                    <div class="mt-right">
+                        <span id="mile-count"></span>
+                        <button class="mile-sort" id="mile-sort-btn" onclick="toggleMileSort()">↓ Cũ nhất trước</button>
+                        <button class="primary-btn admin-only" style="margin:0;padding:9px 16px;font-size:12px;" onclick="openAddFolderModal()">+ Thêm dấu mốc</button>
+                    </div>
                 </div>
-                <div class="folders-grid" id="folders-grid"></div>
+                <div class="timeline" id="folders-grid"></div>
             </div>
 
             <div id="folder-detail" class="hidden">
                 <div class="folder-header-bar">
-                    <button class="btn-back" onclick="closeFolderDetail()">← Quay lại thư mục</button>
+                    <button class="btn-back" onclick="closeFolderDetail()">← Quay lại hành trình</button>
                     <h2 id="folder-detail-title" style="font-size:18px;color:var(--deep);"></h2>
                     <button class="primary-btn admin-only" style="margin:0;padding:8px 14px;font-size:12px;" onclick="openAddMediaModal()">+ Thêm ảnh/video</button>
                 </div>
@@ -368,12 +443,25 @@
     <span>Fanpage Lớp</span>
 </a>
 
-<div id="lightbox" class="lightbox hidden" onclick="if (event.target === this) closeLightbox()">
-    <button class="lb-btn lb-close" onclick="closeLightbox()" aria-label="Đóng">✕</button>
+<div id="lightbox" class="lightbox hidden" onclick="if(event.target===this||event.target.classList.contains('lb-stage'))closeLightbox()">
+    <div class="lb-top">
+        <span class="lb-count" id="lb-count"></span>
+        <div class="lb-tools">
+            <button class="lb-tool" onclick="lbFrameNext()" title="Đổi khung ảnh (phím F)">🖼️ <span class="lbl" id="lb-frame-name">Cổ điển</span></button>
+            <button class="lb-tool" onclick="lbZoomToggle()" title="Phóng to (phím Z)">🔍 <span class="lbl">Zoom</span></button>
+            <a class="lb-tool" id="lb-download" href="#" target="_blank" rel="noopener" download title="Mở / tải ảnh gốc">⬇ <span class="lbl">Tải</span></a>
+            <button class="lb-tool" onclick="closeLightbox()" aria-label="Đóng">✕</button>
+        </div>
+    </div>
     <button class="lb-btn lb-prev" id="lb-prev" onclick="lbStep(-1)" aria-label="Ảnh trước">‹</button>
-    <img id="lb-img" alt="">
+    <div class="lb-stage">
+        <figure class="lb-frame frame-classic" id="lb-frame">
+            <div class="lb-inner"><img id="lb-img" alt=""></div>
+            <figcaption class="lb-cap" id="lb-cap"></figcaption>
+        </figure>
+    </div>
     <button class="lb-btn lb-next" id="lb-next" onclick="lbStep(1)" aria-label="Ảnh sau">›</button>
-    <div class="lb-cap" id="lb-cap"></div>
+    <div class="lb-thumbs" id="lb-thumbs"></div>
 </div>
 
 <div id="modal-container"></div>
