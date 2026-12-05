@@ -638,9 +638,9 @@ async function handleBackupFile(event) {
 function showCustomAlert(message, icon = "⚠️", title = "Lưu ý") {
     showModal(`
         <div style="text-align:center; padding: 15px;">
-            <div style="font-size: 55px; margin-bottom: 5px;">${icon}</div>
-            <h3 style="color:var(--danger); font-size:20px; margin-bottom:10px;">${title}</h3>
-            <p style="font-size:15px; color:var(--text); margin-bottom:20px;">${message}</p>
+            <div style="font-size: 55px; margin-bottom: 5px;">${escapeHtml(icon)}</div>
+            <h3 style="color:var(--danger); font-size:20px; margin-bottom:10px;">${escapeHtml(title)}</h3>
+            <p style="font-size:15px; color:var(--text); margin-bottom:20px;">${escapeHtml(message)}</p>
             <button class="primary-btn" style="width:100%; padding:12px; margin:0;" onclick="closeModal()">Đã hiểu</button>
         </div>
     `);
@@ -1822,12 +1822,13 @@ function postHtml(p){
         // Đổi escapeHtml thành formatMentions
         titleHtml = `<div class="post-main-title">${formatMentions(p.linkTitle)}</div>`;
     }
-    if (p.linkUrl) {
+    const cleanedLinkUrl = safeUrl(p.linkUrl);
+    if (cleanedLinkUrl) {
         let thumbUrl = n > 0 ? (typeof p.images[0] === 'object' ? safeUrl(p.images[0].url) : safeUrl(p.images[0])) : "";
-        
+
         // Kiểm tra xem có phải link Facebook không để đổi giao diện nút
-        const isFb = p.linkUrl.includes("facebook.com") || p.linkUrl.includes("fb.watch") || p.linkUrl.includes("fb.me");
-        
+        const isFb = cleanedLinkUrl.includes("facebook.com") || cleanedLinkUrl.includes("fb.watch") || cleanedLinkUrl.includes("fb.me");
+
         // Tạo nút "Đi đến bài viết" (Có logo FB hoặc logo Web)
         const actionBtnHtml = isFb 
             ? `<div style="display:inline-flex; align-items:center; gap:6px; background:rgba(24,119,242,0.15); color:#1877f2; padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700; margin-top:4px;">
@@ -1839,7 +1840,7 @@ function postHtml(p){
                </div>`;
 
         linkCardHtml = `
-        <a href="${escapeHtml(p.linkUrl)}" target="_blank" rel="noopener noreferrer" class="link-preview-card">
+        <a href="${cleanedLinkUrl}" target="_blank" rel="noopener noreferrer" class="link-preview-card">
             ${thumbUrl ? `<img src="${thumbUrl}" class="link-image" alt="Thumbnail">` : `<div style="height:140px; background:var(--chip); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; font-weight:bold;">🔗 Bài viết không có ảnh bìa</div>`}
             <div class="link-info">
                 <div style="color:var(--text); font-size:14px; margin-bottom:6px;">Xem chi tiết hơn ở:</div>
@@ -1942,7 +1943,15 @@ async function togglePin(id) {
     await saveData();
     renderPosts(); // Tải lại bảng tin để xếp nó lên đầu
 }
-
+async function deleteComment(postId, commentIndex) {
+    const p = posts.find(x => x.id === postId);
+    if (!p || !Array.isArray(p.comments)) return;
+    if (confirm("Xóa bình luận này?")) {
+        p.comments.splice(commentIndex, 1);
+        await saveData();
+        renderPosts();
+    }
+}
 const LB_FRAMES = [
     { k: "classic",  n: "Cổ điển" },
     { k: "polaroid", n: "Polaroid" },
@@ -2918,7 +2927,12 @@ function initScrollReveal() {
     elementsToReveal.forEach(el => {
         if (!el.classList.contains('reveal') && !el.classList.contains('active')) {
             el.classList.add('reveal');
-            scrollObserver.observe(el);
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight && rect.bottom > 0) {
+                el.classList.add('active');
+            } else {
+                scrollObserver.observe(el);
+            }
         }
     });
 }
