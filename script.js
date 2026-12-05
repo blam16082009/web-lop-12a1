@@ -1736,12 +1736,14 @@ function toggleLinkAttachment(forceState) {
   const box = document.getElementById('link-attachment');
   if (!box) return;
 
-  const isCurrentlyOpen = window.getComputedStyle(box).display !== 'none';
+  // Dùng class hidden thay vì style.display vì .hidden có !important trong CSS.
+  const isCurrentlyOpen = !box.classList.contains('hidden');
   const shouldOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
 
-  box.style.display = shouldOpen ? 'block' : 'none';
+  box.classList.toggle('hidden', !shouldOpen);
+  box.style.removeProperty('display');
 
-  // Nếu đóng khung gắn link thì xóa trắng dữ liệu đang nhập để tránh đăng nhầm link cũ
+  // Nếu đóng khung gắn link thì xóa trắng dữ liệu đang nhập để tránh đăng nhầm link cũ.
   if (!shouldOpen) {
     const urlInput = document.getElementById('post-link-url');
     const titleInput = document.getElementById('post-link-title');
