@@ -13,6 +13,7 @@ let memoryFolders = [];
 let currentFolderId = null;
 let previewBubbles = false;
 let countdownEvents = [];
+let homeAchievementAutoTimer = null;
 let scheduleData = {};
 let lastActionTimestamp = 0;
 let myLikes = JSON.parse(localStorage.getItem('class_my_likes') || '{}');
@@ -686,7 +687,7 @@ function renderCountdowns() {
     if (!container) return;
     container.innerHTML = "";
 
-    countdownEvents.forEach(ev => {
+    countdownEvents.slice(0, 4).forEach(ev => {
         const card = document.createElement("article");
         card.className = "countdown-card";
         card.id = `ev-${ev.id}`;
@@ -1290,17 +1291,45 @@ function fillHomeAchievementSlider(el, cards) {
     if (!el) return;
     if (!cards.length) {
         el.innerHTML = `<p class="empty-achieve">Chưa có thành tích nào. Admin hãy thêm nhé ♡</p>`;
+        if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer);
+        homeAchievementAutoTimer = null;
         return;
     }
     el.innerHTML = cards.join("");
     el.scrollLeft = 0;
+    startHomeAchievementAutoScroll(el);
+}
+
+function startHomeAchievementAutoScroll(slider) {
+    if (!slider) return;
+    if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer);
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!slider.dataset.autoBound) {
+        slider.dataset.autoBound = "1";
+        slider.addEventListener("mouseenter", () => { if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer); homeAchievementAutoTimer = null; });
+        slider.addEventListener("mouseleave", () => startHomeAchievementAutoScroll(slider));
+        slider.addEventListener("focusin", () => { if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer); homeAchievementAutoTimer = null; });
+        slider.addEventListener("focusout", () => startHomeAchievementAutoScroll(slider));
+        slider.addEventListener("touchstart", () => { if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer); homeAchievementAutoTimer = null; }, { passive: true });
+        slider.addEventListener("touchend", () => setTimeout(() => startHomeAchievementAutoScroll(slider), 1800), { passive: true });
+    }
+    homeAchievementAutoTimer = setInterval(() => {
+        if (!document.body.contains(slider) || document.hidden || slider.matches(":hover") || slider.contains(document.activeElement)) return;
+        const card = slider.querySelector(".achieve-card");
+        if (!card) return;
+        const gap = parseFloat(getComputedStyle(slider).gap) || 18;
+        const distance = card.getBoundingClientRect().width + gap;
+        const atEnd = slider.scrollLeft + slider.clientWidth >= slider.scrollWidth - 8;
+        slider.scrollBy({ left: atEnd ? -slider.scrollLeft : distance, behavior: "smooth" });
+    }, 3200);
 }
 
 function scrollHomeAchievements(direction) {
     const slider = document.getElementById("home-achieve-marquee");
     if (!slider) return;
     const card = slider.querySelector(".achieve-card");
-    const distance = card ? card.getBoundingClientRect().width + 18 : slider.clientWidth * 0.8;
+    const gap = parseFloat(getComputedStyle(slider).gap) || 18;
+    const distance = card ? card.getBoundingClientRect().width + gap : slider.clientWidth * 0.8;
     slider.scrollBy({ left: direction * distance * 2, behavior: "smooth" });
 }
 
@@ -3024,9 +3053,31 @@ function renderMoments(){
     box.innerHTML = pick.map(p =>
         `<figure><img class="zoomable" src="${escapeHtml(p.src)}" alt="${escapeHtml(p.cap)}" data-cap="${escapeHtml(p.cap)}" loading="lazy"></figure>`).join("");
 }
+function initFallingDecorations() {
+    if (document.getElementById("falling-decorations")) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const layer = document.createElement("div");
+    layer.id = "falling-decorations";
+    layer.className = "falling-decorations";
+    layer.setAttribute("aria-hidden", "true");
+    const symbols = ["✿", "✧", "♡", "❀", "·"];
+    for (let i = 0; i < 18; i++) {
+        const item = document.createElement("span");
+        item.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        item.style.left = `${Math.random() * 100}%`;
+        item.style.setProperty("--fall-duration", `${12 + Math.random() * 13}s`);
+        item.style.setProperty("--fall-delay", `${-Math.random() * 24}s`);
+        item.style.setProperty("--fall-size", `${10 + Math.random() * 12}px`);
+        item.style.setProperty("--fall-drift", `${-45 + Math.random() * 90}px`);
+        layer.appendChild(item);
+    }
+    document.body.appendChild(layer);
+}
+
 function renderHome(){
     if (!document.getElementById("home-hero")) return;
     initHeroEffects();
+    initFallingDecorations();
     const stats = { members: members.length, teachers: teachers.length, achieve: achievements.length, photos: countPhotos() };
     const key = JSON.stringify(stats);
     if (key !== lastHomeStats) {

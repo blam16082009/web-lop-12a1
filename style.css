@@ -972,3 +972,26 @@ body.light-mode .hero-stat {
   height: 100%;
   display: block;
 }
+
+/* Countdown gọn ngay dưới ảnh hero */
+.home-countdown-section{max-width:1500px;margin:22px auto 30px;padding:18px 20px 20px;border:1px solid var(--side-line);border-radius:22px;background:var(--side-bg);box-shadow:var(--soft-shadow)}
+.home-countdown-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.home-countdown-heading h2{margin-top:5px;font-size:clamp(17px,2vw,22px)}
+.home-countdown-heading h2 span{color:var(--purple)}
+.home-countdown-heading p{color:var(--muted);font-size:11px}
+.home-countdown-section .countdown-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.home-countdown-section .countdown-card{min-width:0;padding:13px}
+.home-countdown-section .countdown-card h3{overflow-wrap:anywhere;padding-right:18px}
+.home-countdown-section .countdown-time{gap:4px}
+.home-countdown-section .time-box{min-width:0;padding:6px 1px}
+.home-countdown-section .time-box strong{font-size:clamp(12px,1.5vw,16px)}
+@media(max-width:850px){.home-countdown-section .countdown-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.home-countdown-section{padding:14px 12px}.home-countdown-section .countdown-grid{gap:8px}.home-countdown-section .countdown-card{padding:10px}.home-countdown-heading{align-items:flex-start}}
+
+/* Hoa và ký tự rơi nhẹ, không cản thao tác */
+.falling-decorations{position:fixed;inset:0;z-index:15;overflow:hidden;pointer-events:none;contain:strict}
+.falling-decorations span{position:absolute;top:-35px;color:var(--purple);font-size:var(--fall-size,14px);opacity:.42;text-shadow:0 2px 8px rgba(169,154,244,.25);animation:gentleFall var(--fall-duration,18s) linear var(--fall-delay,0s) infinite;will-change:transform}
+.falling-decorations span:nth-child(3n){color:var(--heart);opacity:.32}
+.falling-decorations span:nth-child(3n + 1){color:var(--deep);opacity:.28}
+@keyframes gentleFall{0%{transform:translate3d(0,-5vh,0) rotate(0)}50%{transform:translate3d(var(--fall-drift,25px),48vh,0) rotate(180deg)}100%{transform:translate3d(calc(var(--fall-drift,25px)*-.45),110vh,0) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.falling-decorations{display:none!important}.home-achieve-slider{scroll-behavior:auto}}
