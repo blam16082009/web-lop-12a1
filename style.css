@@ -823,3 +823,333 @@ body.light-mode .mention-dropdown {
 .highlighted-row {
     animation: highlightRow 5s ease-out;
 }
+/* ========================================================= */
+/* TRANG SỰ KIỆN: TIMELINE DẤU MỐC HÀNH TRÌNH (MILESTONE)    */
+/* ========================================================= */
+.timeline-container {
+    position: relative;
+    max-width: 850px;
+    margin: 10px auto;
+    padding: 20px 0 20px 30px;
+}
+
+/* Đường line dọc chạy nối các mốc */
+.timeline-container::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 25px;
+    bottom: 25px;
+    width: 3px;
+    background: linear-gradient(180deg, var(--purple) 0%, var(--blue) 50%, rgba(169, 154, 244, 0.15) 100%);
+    border-radius: 2px;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 35px;
+}
+
+.timeline-item:last-child {
+    margin-bottom: 0;
+}
+
+/* Chấm tròn phát sáng trên đường line */
+.timeline-dot {
+    position: absolute;
+    left: -23px;
+    top: 4px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--purple);
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 12px var(--purple);
+    z-index: 2;
+    transition: transform 0.3s ease;
+}
+
+.timeline-item:hover .timeline-dot {
+    transform: scale(1.4);
+    background: var(--blue);
+    box-shadow: 0 0 16px var(--blue);
+}
+
+.timeline-date-badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--deep);
+    background: rgba(169, 154, 244, 0.12);
+    border: 1px solid rgba(169, 154, 244, 0.3);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+}
+
+.timeline-card {
+    background: var(--card2);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.timeline-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(169, 154, 244, 0.4);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.timeline-media-wrapper {
+    position: relative;
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    margin: 12px 0;
+    background: #000;
+    aspect-ratio: 16/9;
+}
+
+.timeline-media-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.timeline-media-wrapper:hover img {
+    transform: scale(1.03);
+}
+
+/* Nút Play Video */
+.play-btn-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 0, 0, 0.9);
+    width: 65px;
+    height: 45px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s ease;
+}
+
+.timeline-media-wrapper:hover .play-btn-overlay {
+    transform: translate(-50%, -50%) scale(1.1);
+}
+
+.play-icon-triangle {
+    width: 0;
+    height: 0;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    border-left: 16px solid #fff;
+    margin-left: 4px;
+}
+
+/* Empty State sự kiện */
+.empty-timeline-box {
+    text-align: center;
+    padding: 50px 20px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 2px dashed var(--line);
+    border-radius: 20px;
+    margin: 20px 0;
+}
+
+.empty-icon-glow {
+    font-size: 50px;
+    margin-bottom: 12px;
+    filter: drop-shadow(0 0 10px rgba(169, 154, 244, 0.5));
+}
+
+.empty-timeline-box h3 {
+    color: var(--text);
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+
+.empty-timeline-box p {
+    color: var(--muted);
+    font-size: 13px;
+    max-width: 420px;
+    margin: 0 auto;
+}
+
+/* ========================================================= */
+/* TRANG KỶ NIỆM: ALBUM FOLDER 3D & POLAROID GRID           */
+/* ========================================================= */
+.empty-folder-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 50px 20px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 2px dashed rgba(169, 154, 244, 0.25);
+    border-radius: 20px;
+}
+
+.empty-folder-icon {
+    font-size: 55px;
+    margin-bottom: 10px;
+}
+
+.empty-folder-state h3 {
+    color: var(--text);
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+
+.empty-folder-state p {
+    color: var(--muted);
+    font-size: 13px;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.album-folder-card {
+    position: relative;
+    background: var(--card2);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.album-folder-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    border-color: var(--purple);
+    box-shadow: 0 12px 30px rgba(169, 154, 244, 0.2);
+}
+
+.album-folder-cover {
+    height: 120px;
+    background: linear-gradient(135deg, rgba(141, 186, 245, 0.15), rgba(169, 154, 244, 0.2));
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.folder-emoji {
+    font-size: 52px;
+    transition: transform 0.3s ease;
+}
+
+.album-folder-card:hover .folder-emoji {
+    transform: scale(1.15) rotate(-5deg);
+}
+
+.album-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--chip);
+    color: var(--deep);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+}
+
+.album-folder-info .folder-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+}
+
+.album-folder-info .folder-subtitle {
+    font-size: 12px;
+    color: var(--purple);
+    font-weight: 600;
+}
+
+/* Khung ảnh Polaroid bên trong album */
+.polaroid-media-item {
+    position: relative;
+    background: var(--card2);
+    padding: 10px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    transition: transform 0.3s ease;
+}
+
+.polaroid-media-item:hover {
+    transform: translateY(-4px) rotate(1deg);
+    border-color: var(--purple);
+}
+
+.polaroid-frame {
+    width: 100%;
+    aspect-ratio: 1/1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000;
+}
+
+.polaroid-frame img, .polaroid-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: zoom-in;
+}
+
+.empty-media-box {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 14px;
+    border: 1px dashed var(--line);
+    border-radius: 16px;
+}
+
+/* Tương thích di động */
+@media (max-width: 600px) {
+    .timeline-container {
+        padding-left: 24px;
+    }
+    .timeline-container::before {
+        left: 8px;
+    }
+    .timeline-dot {
+        left: -19px;
+    }
+}
+/* Tối ưu Light Mode cho Timeline & Album Kỷ Niệm */
+body.light-mode .timeline-card,
+body.light-mode .album-folder-card,
+body.light-mode .polaroid-media-item {
+    background: #ffffff;
+    border-color: #e0e0e0;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+body.light-mode .timeline-date-badge {
+    background: rgba(122, 92, 199, 0.1);
+    color: var(--purple);
+}
+
+body.light-mode .empty-timeline-box,
+body.light-mode .empty-folder-state {
+    background: #ffffff;
+    border-color: #d1d5db;
+}
+
+body.light-mode .album-folder-cover {
+    background: linear-gradient(135deg, #eef1f6, #e0e7ff);
+}

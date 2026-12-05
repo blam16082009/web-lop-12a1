@@ -1251,26 +1251,41 @@ function renderFolders() {
     const grid = document.getElementById('folders-grid');
     if (!grid) return;
     grid.innerHTML = '';
+    
     if (memoryFolders.length === 0) {
-        grid.innerHTML = `<p class="empty-achieve">Chưa có thư mục nào.</p>`;
+        grid.innerHTML = `
+            <div class="empty-folder-state">
+                <div class="empty-folder-icon">📸</div>
+                <h3>Chưa có album kỷ niệm</h3>
+                <p>Nơi cất giữ những bức ảnh dã ngoại, kỷ yếu và khoảnh khắc đáng nhớ nhất của 12A1.</p>
+                <button class="primary-btn admin-only" style="margin-top:12px;" onclick="openAddFolderModal()">+ Tạo thư mục mới</button>
+            </div>`;
         return;
     }
+    
     memoryFolders.forEach(f => {
+        const count = (f.media || []).length;
         const card = document.createElement('div');
-        card.className = 'folder-card';
+        card.className = 'album-folder-card';
         card.onclick = (e) => {
             if (e.target.classList.contains('folder-del')) return;
             openFolderDetail(f.id);
         };
         card.innerHTML = `
             <button class="folder-del" onclick="deleteFolder(event, ${f.id})">×</button>
-            <span class="folder-icon">${escapeHtml(f.icon || '📁')}</span>
-            <div class="folder-title">${escapeHtml(f.name)}</div>
-            <div class="folder-count">${(f.media || []).length} file</div>
+            <div class="album-folder-cover">
+                <span class="folder-emoji">${escapeHtml(f.icon || '📁')}</span>
+                <span class="album-badge">${count} file</span>
+            </div>
+            <div class="album-folder-info">
+                <div class="folder-title">${escapeHtml(f.name)}</div>
+                <div class="folder-subtitle">Nhấn để xem bộ sưu tập ➔</div>
+            </div>
         `;
         grid.appendChild(card);
     });
 }
+
 function openFolderDetail(id) {
     currentFolderId = id;
     const folder = memoryFolders.find(f => f.id === id);
@@ -1280,35 +1295,38 @@ function openFolderDetail(id) {
     document.getElementById('folder-detail-title').textContent = folder.name;
     renderMedia();
 }
-function closeFolderDetail() {
-    currentFolderId = null;
-    document.getElementById('folder-view').classList.remove('hidden');
-    document.getElementById('folder-detail').classList.add('hidden');
-    renderFolders();
-}
+
 function renderMedia() {
     const grid = document.getElementById('media-grid');
     const folder = memoryFolders.find(f => f.id === currentFolderId);
     if (!grid || !folder) return;
     grid.innerHTML = '';
+    
     if (!folder.media || folder.media.length === 0) {
-        grid.innerHTML = `<p class="empty-achieve" style="grid-column:1/-1;">Thư mục chưa có file nào ♡</p>`;
+        grid.innerHTML = `
+            <div class="empty-media-box">
+                <div style="font-size:40px; margin-bottom:8px;">🖼️</div>
+                <p>Thư mục này chưa có ảnh hoặc video nào.</p>
+                <button class="primary-btn admin-only" style="margin-top:12px; padding:8px 16px; font-size:12px;" onclick="openAddMediaModal()">+ Thêm ảnh/video ngay</button>
+            </div>`;
         return;
     }
+    
     folder.media.forEach((m) => {
         const item = document.createElement('div');
-        item.className = 'media-item';
+        item.className = 'polaroid-media-item';
         const safeSrc = safeUrl(m.src);
         let imgHtml = '';
         if(m.type === 'video') {
             imgHtml = `<video src="${safeSrc}" controls preload="metadata"></video>`;
         } else {
-            const imgs = folder.media.filter(x=>x.type==='image').map(x=>safeUrl(x.src)).filter(Boolean);
-            imgHtml = `<img src="${safeSrc}" alt="" onclick="openFolderLightbox(${folder.id}, '${safeSrc}')">`;
+            imgHtml = `<img src="${safeSrc}" alt="Kỷ niệm 12A1" onclick="openFolderLightbox(${folder.id}, '${safeSrc}')">`;
         }
         item.innerHTML = `
             <button class="media-del" onclick="deleteMedia(${m.id})">×</button>
-            ${imgHtml}
+            <div class="polaroid-frame">
+                ${imgHtml}
+            </div>
         `;
         grid.appendChild(item);
     });
@@ -1965,14 +1983,19 @@ function renderSpecialEvents() {
     feed.innerHTML = "";
 
     if (specialEvents.length === 0) {
-        feed.innerHTML = `<p class="empty-achieve">Chưa có sự kiện nào. Admin hãy đăng video/hình ảnh sự kiện nhé ♡</p>`;
+        feed.innerHTML = `
+            <div class="empty-timeline-box">
+                <div class="empty-icon-glow">🚩</div>
+                <h3>Chưa có mốc hành trình nào</h3>
+                <p>Hãy lưu lại các cột mốc quan trọng (Khai giảng, 20/10, Tri ân, Ra trường...) của lớp 12A1 nhé!</p>
+                <button class="primary-btn admin-only" onclick="openAddEventVideoModal()">+ Thêm mốc đầu tiên</button>
+            </div>`;
         return;
     }
 
+    let html = `<div class="timeline-container">`;
+
     specialEvents.forEach((ev, index) => {
-        const card = document.createElement("article");
-        card.className = "event-post-card";
-        
         const thumbSrc = safeUrl(ev.thumbnail) || "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cbd5e1'%3E%3Cpath d='M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z'/%3E%3C/svg%3E";
         const safeMediaUrl = safeUrl(ev.mediaUrl);
         let clickAttr = "";
@@ -1983,30 +2006,37 @@ function renderSpecialEvents() {
             clickAttr = `onclick="openLightbox(['${safeMediaUrl}'], 0, '${escapeHtml(ev.title)}')"`;
         }
 
-        card.innerHTML = `
-            <div class="event-post-header">
-                <div>
-                    <div class="event-post-title">🎉 ${escapeHtml(ev.title)}</div>
-                    <div class="event-post-date">📅 ${ev.date ? escapeHtml(ev.date.split('-').reverse().join('/')) : 'Sự kiện đặc biệt'}</div>
-                </div>
-                <div class="admin-only">
-                    <button class="mini-btn danger" onclick="deleteSpecialEvent(${index})">Xóa sự kiện</button>
-                </div>
-            </div>
+        const formattedDate = ev.date ? escapeHtml(ev.date.split('-').reverse().join('/')) : 'Dấu mốc đáng nhớ';
 
-            <div style="position:relative; width:100%; border-radius:14px; overflow:hidden; cursor:pointer; margin:15px 0;" ${clickAttr}>
-                <img src="${thumbSrc}" style="width:100%; display:block; aspect-ratio:16/9; object-fit:cover;">
-                ${(ev.mediaType === 'youtube' || ev.mediaType === 'video') ? `
-                <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:rgba(255,0,0,0.9); width:70px; height:50px; border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(0,0,0,0.5);">
-                    <div style="width:0; height:0; border-top:12px solid transparent; border-bottom:12px solid transparent; border-left:20px solid #fff; margin-left:5px;"></div>
-                </div>
-                ` : ''}
-            </div>
+        html += `
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-date-badge">📅 ${formattedDate}</div>
+                <article class="timeline-card">
+                    <div class="event-post-header">
+                        <h3 class="event-post-title">🎉 ${escapeHtml(ev.title)}</h3>
+                        <div class="admin-only">
+                            <button class="mini-btn danger" onclick="deleteSpecialEvent(${index})">Xóa</button>
+                        </div>
+                    </div>
 
-            ${ev.desc ? `<p class="event-post-desc">${escapeHtml(ev.desc)}</p>` : ""}
+                    <div class="timeline-media-wrapper" ${clickAttr}>
+                        <img src="${thumbSrc}" alt="${escapeHtml(ev.title)}">
+                        ${(ev.mediaType === 'youtube' || ev.mediaType === 'video') ? `
+                        <div class="play-btn-overlay">
+                            <div class="play-icon-triangle"></div>
+                        </div>
+                        ` : ''}
+                    </div>
+
+                    ${ev.desc ? `<p class="event-post-desc">${escapeHtml(ev.desc)}</p>` : ""}
+                </article>
+            </div>
         `;
-        feed.appendChild(card);
     });
+
+    html += `</div>`;
+    feed.innerHTML = html;
 }
 
 function openAddEventVideoModal() {
@@ -2518,9 +2548,11 @@ if (localStorage.getItem('class_theme') === 'light') {
 
 let scrollObserver = null;
 
+// SỬA LẠI ĐOẠN NÀY TRONG script.js:
 function initScrollReveal() {
     if (scrollObserver) scrollObserver.disconnect();
-    const elementsToReveal = document.querySelectorAll('.post-card, .achieve-card, .folder-card, .countdown-card, .event-post-card');
+    // Đã thêm .album-folder-card và .timeline-card vào danh sách quét
+    const elementsToReveal = document.querySelectorAll('.post-card, .achieve-card, .album-folder-card, .countdown-card, .timeline-card');
     
     scrollObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
