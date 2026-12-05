@@ -808,12 +808,11 @@ body.light-mode .hero-sub {
 .quick-card span{display:block;font-size:32px;margin-bottom:6px;transition:.25s}
 .quick-card:hover{transform:translateY(-6px);border-color:var(--purple);box-shadow:0 12px 28px rgba(169,154,244,.28)}
 .quick-card:hover span{transform:scale(1.2) rotate(-6deg)}
-.home-moments{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:150px;gap:10px;border-radius:20px;overflow:hidden;margin-top:12px}
-.home-moments figure{margin:0;position:relative;overflow:hidden;background:var(--chip)}
-.home-moments figure:first-child{grid-column:span 2;grid-row:span 2}
+.home-moments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:clamp(115px,17vw,190px);gap:10px;border-radius:20px;overflow:hidden;margin-top:12px}
+.home-moments figure{margin:0;position:relative;overflow:hidden;background:var(--chip);border-radius:12px}
 .home-moments img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
 .home-moments figure:hover img{transform:scale(1.07)}
-@media(max-width:700px){.home-moments{grid-template-columns:repeat(2,1fr);grid-auto-rows:130px}}
+@media(max-width:700px){.home-moments{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:135px}}
 
 /* ---------- MARQUEE THÀNH TÍCH ---------- */
 #achieve-page .full-page-card{max-width:1350px}
@@ -822,6 +821,14 @@ body.light-mode .hero-sub {
 .achieve-viewbar .primary-btn{margin:0;padding:10px 20px;font-size:13px}
 .marquee{position:relative;overflow:hidden;padding:24px 0 30px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 .marquee.is-empty{-webkit-mask-image:none;mask-image:none}
+/* Thanh trượt vinh danh riêng ở trang chủ */
+.home-achieve-slider-wrap{position:relative;display:flex;align-items:center;gap:10px;margin-top:10px}
+.home-achieve-slider{display:flex;gap:18px;overflow-x:auto;scroll-behavior:smooth;scroll-snap-type:x mandatory;padding:18px 6px 24px;flex:1;min-width:0;scrollbar-width:thin;scrollbar-color:var(--purple) var(--chip)}
+.home-achieve-slider .achieve-card{flex:0 0 240px;width:240px;scroll-snap-align:start}
+.home-achieve-arrow{flex:0 0 38px;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--card2);color:var(--deep);font-size:27px;line-height:1;box-shadow:var(--soft-shadow);cursor:pointer;transition:.2s}
+.home-achieve-arrow:hover{background:var(--purple);color:#fff;border-color:var(--purple)}
+@media(max-width:600px){.home-achieve-arrow{flex-basis:32px;width:32px;height:32px}.home-achieve-slider{gap:12px;padding-left:2px;padding-right:2px}.home-achieve-slider .achieve-card{flex-basis:min(240px,78vw);width:min(240px,78vw)}}
+
 .marquee-track{display:flex;width:max-content;animation:marqueeMove var(--dur,40s) linear infinite;will-change:transform}
 .marquee-half{display:flex;gap:20px;padding-right:20px}
 .marquee:hover .marquee-track,.marquee.paused .marquee-track{animation-play-state:paused}
@@ -932,8 +939,6 @@ body.admin-mode .mile-admin{display:flex!important}
 .lb-thumb:hover{opacity:.9}
 .lb-thumb.on{opacity:1;border-color:var(--purple);transform:translateY(-4px)}
 @media(max-width:640px){.lb-btn{width:38px;height:38px;font-size:22px}.lb-prev{left:6px}.lb-next{right:6px}.lb-tool .lbl{display:none}.lightbox{padding:64px 6px 84px}.lb-thumb{width:48px;height:48px}}
-.home-moments.few{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));grid-auto-rows:170px}
-.home-moments.few figure:first-child{grid-column:auto;grid-row:auto}
 .home-hero .orb {
     display: none;
 }
@@ -948,4 +953,22 @@ body.admin-mode .mile-admin{display:flex!important}
 body.light-mode .hero-stat {
     background: rgba(255, 255, 255, 0.78);
     border: 1px solid var(--line);
+}
+#clock-page .btn-neutral,
+#clock-page button[data-action="pause"],
+#clock-page button[data-action="reset"] {
+  background: var(--btn-neutral);
+  color: var(--text);
+}
+#wheel-canvas-container {
+  width: min(420px, 100%);
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  height: auto;
+}
+
+#wheel-canvas-container canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
 }

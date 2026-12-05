@@ -909,12 +909,15 @@ function renderMembers(keyword=""){
 document.getElementById("search-member").addEventListener("input",function(){renderMembers(this.value.trim());});
 
 async function deleteMember(index){
-    if(confirm("Xóa thành viên này?")){
-        members.splice(index,1);
-        await saveData();
-        renderMembers(document.getElementById("search-member").value.trim());
-        renderHeartBubbles();
-    }
+    if (!confirm("Xóa thành viên này?")) return;
+    const member = members[index];
+    if (!member) return;
+    members.splice(index, 1);
+    const saved = await saveData();
+    if (!saved) return;
+    await deleteCloudinaryAssets([member.photo]);
+    renderMembers(document.getElementById("search-member").value.trim());
+    renderHeartBubbles();
 }
 function openAddMemberModal(){openMemberModal(-1);}
 function openMemberModal(index=-1){
@@ -962,13 +965,16 @@ async function submitMember(index){
     }
     
     try {
-        let photo=index>=0?(members[index].photo||""):"";
+        const oldPhoto = index >= 0 ? (members[index].photo || "") : "";
+        let photo = oldPhoto;
         if(file) { photo = await compressImage(file,400,0.75); }
         
         const data={name,gender,birthday,phone,gmail,facebook,photo};
         if(index>=0) members[index]=data; else members.push(data);
         
-        await saveData();
+        const saved = await saveData();
+        if (!saved) return;
+        if (file && oldPhoto && oldPhoto !== photo) await deleteCloudinaryAssets([oldPhoto]);
         renderMembers(document.getElementById("search-member").value.trim());
         renderHeartBubbles(); 
         
@@ -1086,13 +1092,16 @@ async function submitTeacher(index){
     if (btnSave) { btnSave.disabled = true; btnSave.style.opacity = "0.6"; btnSave.innerText = "Đang lưu..."; }
 
     try {
-        let photo=index>=0?(teachers[index].photo||""):"";
+        const oldPhoto = index >= 0 ? (teachers[index].photo || "") : "";
+        let photo = oldPhoto;
         if(file){ photo=await compressImage(file,400,0.75); }
         
         const data={name,role,subject,gender,birthday,phone,gmail,facebook,photo};
         if(index>=0) teachers[index]=data; else teachers.push(data);
         
-        await saveData();
+        const saved = await saveData();
+        if (!saved) return;
+        if (file && oldPhoto && oldPhoto !== photo) await deleteCloudinaryAssets([oldPhoto]);
         renderTeachers(document.getElementById("search-teacher").value.trim());
         closeModal();
     } catch(e) {
@@ -1102,11 +1111,85 @@ async function submitTeacher(index){
 }
 
 async function deleteTeacher(index){
-    if(confirm("Xóa thông tin thầy cô này?")){
-        teachers.splice(index,1);
-        await saveData();
-        renderTeachers(document.getElementById("search-teacher").value.trim());
+    if (!confirm("Xóa thông tin thầy cô này?")) return;
+    const teacher = teachers[index];
+    if (!teacher) return;
+    teachers.splice(index, 1);
+    const saved = await saveData();
+    if (!saved) return;
+    await deleteCloudinaryAssets([teacher.photo]);
+    renderTeachers(document.getElementById("search-teacher").value.trim());
+}
+
+// ===== CLOUDINARY: XÓA FILE AN TOÀN QUA CLOUDFLARE PAGES FUNCTION =====
+function getCloudinaryUrl(value) {
+    if (typeof value === "string") return value;
+    if (value && typeof value === "object") return value.url || value.src || "";
+    return "";
+}
+
+async function deleteCloudinaryAsset(url) {
+    if (!url || typeof url !== "string") return { skipped: true };
+
+    let parsed;
+    try { parsed = new URL(url); } catch { return { skipped: true }; }
+    if (parsed.hostname !== "res.cloudinary.com") return { skipped: true };
+
+    if (!window.fbAuth?.currentUser || !window.checkIsRealAdmin?.()) {
+        throw new Error("Bạn cần đăng nhập Admin để xóa file Cloudinary.");
     }
+
+    const idToken = await window.fbAuth.currentUser.getIdToken();
+    const response = await fetch("/api/cloudinary-delete", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ url })
+    });
+
+    let result = {};
+    try { result = await response.json(); } catch (_) {}
+    if (!response.ok || !result.success) {
+        throw new Error(result.error || `Không thể xóa file Cloudinary (HTTP ${response.status}).`);
+    }
+    return result;
+}
+
+function getAllCurrentlyReferencedMediaUrls() {
+    const urls = [];
+    (members || []).forEach(item => urls.push(item?.photo));
+    (teachers || []).forEach(item => urls.push(item?.photo));
+    (achievements || []).forEach(item => urls.push(item?.image));
+    (posts || []).forEach(item => urls.push(...getPostMediaUrls(item)));
+    (memoryFolders || []).forEach(folder => (folder?.media || []).forEach(item => urls.push(item?.src)));
+    (specialEvents || []).forEach(item => urls.push(item?.thumbnail, item?.mediaUrl));
+    return new Set(urls.map(getCloudinaryUrl).filter(Boolean));
+}
+
+async function deleteCloudinaryAssets(values) {
+    const stillReferenced = getAllCurrentlyReferencedMediaUrls();
+    const urls = [...new Set((values || []).map(getCloudinaryUrl).filter(Boolean))]
+        .filter(url => !stillReferenced.has(url));
+    const errors = [];
+    for (const url of urls) {
+        try {
+            await deleteCloudinaryAsset(url);
+        } catch (error) {
+            console.error("Cloudinary delete failed:", url, error);
+            errors.push(error.message || String(error));
+        }
+    }
+    if (errors.length) {
+        alert(`Dữ liệu đã được xóa khỏi website, nhưng ${errors.length} file chưa xóa được khỏi Cloudinary. Hãy kiểm tra kết nối/thiết lập Cloudflare rồi thử xóa thủ công trên Cloudinary nếu cần.`);
+    }
+}
+
+function getPostMediaUrls(post) {
+    return (Array.isArray(post?.images) ? post.images : [])
+        .map(item => typeof item === "string" ? item : item?.url || item?.src || "")
+        .filter(Boolean);
 }
 
 function compressImage(file, maxSize = 900, quality = 0.7, onProgress = null) {
@@ -1202,6 +1285,25 @@ function fillMarquee(el, cards){
     </div>`;
 }
 
+
+function fillHomeAchievementSlider(el, cards) {
+    if (!el) return;
+    if (!cards.length) {
+        el.innerHTML = `<p class="empty-achieve">Chưa có thành tích nào. Admin hãy thêm nhé ♡</p>`;
+        return;
+    }
+    el.innerHTML = cards.join("");
+    el.scrollLeft = 0;
+}
+
+function scrollHomeAchievements(direction) {
+    const slider = document.getElementById("home-achieve-marquee");
+    if (!slider) return;
+    const card = slider.querySelector(".achieve-card");
+    const distance = card ? card.getBoundingClientRect().width + 18 : slider.clientWidth * 0.8;
+    slider.scrollBy({ left: direction * distance * 2, behavior: "smooth" });
+}
+
 function renderAchievements(){
     const grid = document.getElementById("achieve-grid");
     const sorted = [...achievements].sort((a, b) => {
@@ -1213,7 +1315,7 @@ function renderAchievements(){
 
     if(grid) grid.innerHTML = cards.length ? cards.join("") : `<p class="empty-achieve">Chưa có thành tích nào. Admin hãy thêm nhé ♡</p>`;
     fillMarquee(document.getElementById("achieve-marquee"), cards);
-    fillMarquee(document.getElementById("home-achieve-marquee"), cards);
+    fillHomeAchievementSlider(document.getElementById("home-achieve-marquee"), cards);
 
     const cnt = document.getElementById("achieve-count");
     if(cnt) cnt.textContent = `${achievements.length} thành tích`;
@@ -1266,11 +1368,14 @@ async function submitAchievement(index){
     if (btnSave) { btnSave.disabled = true; btnSave.style.opacity = "0.6"; btnSave.innerText = "Đang lưu..."; }
 
     try {
+        const oldImage = index >= 0 ? (achievements[index].image || "") : "";
         if(file){ image=await compressImage(file,600,0.8); }
         const data={id:index>=0?achievements[index].id:Date.now(),person,title,date,image};
         if(index>=0) achievements[index]=data; else achievements.unshift(data);
         
-        await saveData();
+        const saved = await saveData();
+        if (!saved) return;
+        if (file && oldImage && oldImage !== image) await deleteCloudinaryAssets([oldImage]);
         renderAchievements(); closeModal();
     } catch(e) {
         alert("Có lỗi xảy ra: " + e);
@@ -1278,11 +1383,13 @@ async function submitAchievement(index){
     }
 }
 async function deleteAchievement(id){
-    if(confirm("Xóa thành tích này?")){
-        achievements=achievements.filter(a=>a.id!==id);
-        await saveData();
-        renderAchievements();
-    }
+    if (!confirm("Xóa thành tích này?")) return;
+    const achievement = achievements.find(a => a.id === id);
+    achievements = achievements.filter(a => a.id !== id);
+    const saved = await saveData();
+    if (!saved) return;
+    await deleteCloudinaryAssets([achievement?.image]);
+    renderAchievements();
 }
 
 /* ===== DẤU MỐC HÀNH TRÌNH (dữ liệu vẫn lưu trong memoryFolders nên không mất ảnh cũ) ===== */
@@ -1462,8 +1569,11 @@ async function deleteMedia(id) {
     if (!confirm("Xóa file này khỏi thư mục?")) return;
     const folder = memoryFolders.find(f => f.id === currentFolderId);
     if (!folder) return;
+    const media = folder.media.find(m => m.id === id);
     folder.media = folder.media.filter(m => m.id !== id);
-    await saveData();
+    const saved = await saveData();
+    if (!saved) return;
+    await deleteCloudinaryAssets([media?.src]);
     renderMedia();
 }
 function openAddFolderModal() { openFolderModal(null); }
@@ -1522,10 +1632,13 @@ async function submitFolder(id) {
 }
 async function deleteFolder(e, id) {
     if (e && e.stopPropagation) e.stopPropagation();
-    if (confirm("Xóa dấu mốc này và toàn bộ ảnh/video bên trong?")) {
-        memoryFolders = memoryFolders.filter(f => f.id !== id);
-        await saveData(); renderFolders();
-    }
+    if (!confirm("Xóa dấu mốc này và toàn bộ ảnh/video bên trong?")) return;
+    const folder = memoryFolders.find(f => f.id === id);
+    memoryFolders = memoryFolders.filter(f => f.id !== id);
+    const saved = await saveData();
+    if (!saved) return;
+    await deleteCloudinaryAssets((folder?.media || []).map(m => m.src));
+    renderFolders();
 }
 function openAddMediaModal() {
     showModal(`
@@ -1590,19 +1703,25 @@ async function submitAddMedia() {
         if(modalActions) modalActions.style.display = 'flex';
     }
 }
-// Hàm bật/tắt khung nhập Link
-function toggleLinkAttachment() {
-    const linkDiv = document.getElementById("link-attachment");
-    const btnShow = document.getElementById("btn-show-link");
-    if(linkDiv.classList.contains("hidden")) {
-        linkDiv.classList.remove("hidden");
-        btnShow.style.display = "none";
-    } else {
-        linkDiv.classList.add("hidden");
-        btnShow.style.display = "block";
-        document.getElementById("post-link-title").value = "";
-        document.getElementById("post-link-url").value = "";
-    }
+function toggleLinkAttachment(forceState) {
+  const box = document.getElementById('link-attachment');
+  if (!box) return;
+
+  const isCurrentlyOpen = window.getComputedStyle(box).display !== 'none';
+  const shouldOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
+
+  box.style.display = shouldOpen ? 'block' : 'none';
+
+  // Nếu đóng khung gắn link thì xóa trắng dữ liệu đang nhập để tránh đăng nhầm link cũ
+  if (!shouldOpen) {
+    const urlInput = document.getElementById('post-link-url');
+    const titleInput = document.getElementById('post-link-title');
+    if (urlInput) urlInput.value = '';
+    if (titleInput) titleInput.value = '';
+  } else {
+    const urlInput = document.getElementById('post-link-url');
+    if (urlInput) urlInput.focus();
+  }
 }
 function previewPostFiles() {
     const fileInput = document.getElementById("post-files");
@@ -1920,21 +2039,31 @@ function renderPosts(){
         feed.appendChild(art);
     });
 }
-function openPostImage(id,i){
-    const p=posts.find(x=>x.id===id);
-    if(p && p.images) {
-        const urls = p.images.map(item => typeof item === 'object' ? safeUrl(item.url) : safeUrl(item)).filter(Boolean);
-        openLightbox(urls, i, (p.text || "").slice(0,120));
-    }
+function openPostImage(id, imgIndex) {
+  const p = posts.find(item => item.id === id);
+  if (!p || !Array.isArray(p.images)) return;
+
+  const onlyImages = p.images.filter(media => {
+    const url = typeof media === "string" ? media : media?.url;
+    const type = typeof media === "string" ? "image" : media?.type;
+    return url && type !== "video" && !/\.(mp4|webm|ogg|mov)(\?|$)/i.test(url);
+  }).map(media => (typeof media === "string" ? media : media.url));
+
+  if (!onlyImages.length) return;
+  const safeIndex = Math.max(0, Math.min(imgIndex, onlyImages.length - 1));
+  // Truyền onlyImages và safeIndex vào lightbox của bạn
+  openLightbox(onlyImages, safeIndex);
 }
 
 async function deletePost(id){
-    if(confirm("Xóa bài đăng này?")){
-        posts=posts.filter(x=>x.id!==id);
-        delete myLikes[id];
-        await saveData();
-        renderPosts();
-    }
+    if (!confirm("Xóa bài đăng này?")) return;
+    const post = posts.find(x => x.id === id);
+    posts = posts.filter(x => x.id !== id);
+    delete myLikes[id];
+    const saved = await saveData();
+    if (!saved) return;
+    await deleteCloudinaryAssets(getPostMediaUrls(post));
+    renderPosts();
 }
 async function togglePin(id) {
     const p = posts.find(x => x.id === id);
@@ -2362,9 +2491,7 @@ async function submitSpecialEvent() {
     // Kiểm tra và lấy ID video YouTube
     if (mediaType === 'youtube') {
         if (!videoLink) return alert("Vui lòng nhập link YouTube!");
-        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-        const match = videoLink.match(regExp);
-        ytId = (match && match[2].length === 11) ? match[2] : null;
+        const ytId = getYouTubeId(videoLink); 
         if (!ytId) return alert("Link YouTube không hợp lệ! Vui lòng kiểm tra lại đường dẫn.");
     } else {
         // Nếu không phải Youtube thì buộc phải up Thumbnail
@@ -2427,11 +2554,13 @@ async function submitSpecialEvent() {
     }
 }
 async function deleteSpecialEvent(index) {
-    if (confirm("Xóa bài trình chiếu sự kiện này?")) {
-        specialEvents.splice(index, 1);
-        await saveData();
-        renderSpecialEvents();
-    }
+    if (!confirm("Xóa bài trình chiếu sự kiện này?")) return;
+    const event = specialEvents[index];
+    specialEvents.splice(index, 1);
+    const saved = await saveData();
+    if (!saved) return;
+    await deleteCloudinaryAssets([event?.thumbnail, event?.mediaUrl]);
+    renderSpecialEvents();
 }
 
 let numberGridItems = [];
@@ -3057,4 +3186,10 @@ function hideMentionDropdown() {
 document.addEventListener('click', (e) => {
     if (!mentionDropdown.contains(e.target)) hideMentionDropdown();
 });
-// --- KẾT THÚC: HỆ THỐNG GỢI Ý MENTION ---
+function getYouTubeId(url) {
+  if (!url) return null;
+  const match = url.trim().match(
+    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([A-Za-z0-9_-]{11})/
+  );
+  return match ? match[1] : null;
+}

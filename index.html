@@ -86,7 +86,11 @@
                 <div><h2>🏆 Vinh danh <span>của lớp</span></h2><p>Những nỗ lực đáng tự hào của các thành viên 12A1.</p></div>
                 <button class="hs-link" onclick="showPage('achieve')">Xem tất cả →</button>
             </div>
-            <div class="marquee" id="home-achieve-marquee"></div>
+            <div class="home-achieve-slider-wrap">
+                <button class="home-achieve-arrow prev" type="button" onclick="scrollHomeAchievements(-1)" aria-label="Xem thành tích trước">‹</button>
+                <div class="home-achieve-slider" id="home-achieve-marquee" aria-label="Danh sách thành tích"></div>
+                <button class="home-achieve-arrow next" type="button" onclick="scrollHomeAchievements(1)" aria-label="Xem thành tích tiếp theo">›</button>
+            </div>
         </div>
 
         <div class="home-section" id="home-moments-section">
