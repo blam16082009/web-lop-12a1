@@ -979,14 +979,24 @@ body.light-mode .hero-stat {
 .home-countdown-heading h2{margin-top:5px;font-size:clamp(17px,2vw,22px)}
 .home-countdown-heading h2 span{color:var(--purple)}
 .home-countdown-heading p{color:var(--muted);font-size:11px}
-.home-countdown-section .countdown-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.home-countdown-section .countdown-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(105px,auto);gap:12px}
 .home-countdown-section .countdown-card{min-width:0;padding:13px}
 .home-countdown-section .countdown-card h3{overflow-wrap:anywhere;padding-right:18px}
 .home-countdown-section .countdown-time{gap:4px}
 .home-countdown-section .time-box{min-width:0;padding:6px 1px}
 .home-countdown-section .time-box strong{font-size:clamp(12px,1.5vw,16px)}
-@media(max-width:850px){.home-countdown-section .countdown-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.home-countdown-section{padding:14px 12px}.home-countdown-section .countdown-grid{gap:8px}.home-countdown-section .countdown-card{padding:10px}.home-countdown-heading{align-items:flex-start}}
+/* Countdown thi THPT được ghim lớn bên trái; ba sự kiện còn lại xếp dọc bên phải. */
+.home-countdown-section .countdown-card-featured{grid-column:span 2;grid-row:span 3;display:flex;flex-direction:column;justify-content:center;padding:clamp(18px,2.5vw,30px);border:1px solid color-mix(in srgb,var(--purple) 55%,var(--side-line));background:linear-gradient(135deg,var(--card3),color-mix(in srgb,var(--purple) 12%,var(--side-bg)));}
+.home-countdown-section .countdown-card-featured .event-icon{font-size:clamp(28px,4vw,42px)}
+.home-countdown-section .countdown-card-featured h3{font-size:clamp(18px,2.2vw,27px);line-height:1.25;margin:8px 0 5px}
+.home-countdown-section .countdown-card-featured .event-date{font-size:13px}
+.home-countdown-section .countdown-card-featured .countdown-time{gap:8px;margin:14px 0}
+.home-countdown-section .countdown-card-featured .time-box{padding:12px 5px;border-radius:12px}
+.home-countdown-section .countdown-card-featured .time-box strong{font-size:clamp(20px,3vw,32px)}
+.home-countdown-section .countdown-card-featured .time-box span{font-size:11px}
+.home-countdown-section .countdown-card-featured .event-status{font-size:13px}
+@media(max-width:850px){.home-countdown-section .countdown-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}.home-countdown-section .countdown-card-featured{grid-column:span 2;grid-row:auto}}
+@media(max-width:480px){.home-countdown-section{padding:14px 12px}.home-countdown-section .countdown-grid{grid-template-columns:1fr;gap:8px}.home-countdown-section .countdown-card-featured{grid-column:span 1;padding:16px}.home-countdown-section .countdown-card{padding:10px}.home-countdown-heading{align-items:flex-start}}
 
 /* Hoa và ký tự rơi nhẹ, không cản thao tác */
 .falling-decorations{position:fixed;inset:0;z-index:15;overflow:hidden;pointer-events:none;contain:strict}

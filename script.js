@@ -687,9 +687,19 @@ function renderCountdowns() {
     if (!container) return;
     container.innerHTML = "";
 
-    countdownEvents.slice(0, 4).forEach(ev => {
+    // Ưu tiên ghim sự kiện thi THPT Quốc gia lên đầu danh sách.
+    const orderedEvents = [...countdownEvents];
+    const thptIndex = orderedEvents.findIndex(ev =>
+        /thpt|tốt nghiệp.{0,30}(trung học phổ thông|phổ thông)|thi.{0,30}quốc gia/i.test(String(ev.name || ""))
+    );
+    if (thptIndex > 0) {
+        const [thptEvent] = orderedEvents.splice(thptIndex, 1);
+        orderedEvents.unshift(thptEvent);
+    }
+
+    orderedEvents.slice(0, 4).forEach((ev, index) => {
         const card = document.createElement("article");
-        card.className = "countdown-card";
+        card.className = index === 0 && thptIndex !== -1 ? "countdown-card countdown-card-featured" : "countdown-card";
         card.id = `ev-${ev.id}`;
         card.innerHTML = `
             <button class="btn-delete-item" onclick="deleteEvent(${ev.id})">×</button>
