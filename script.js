@@ -1331,7 +1331,7 @@ function startHomeAchievementAutoScroll(slider) {
         const distance = card.getBoundingClientRect().width + gap;
         const atEnd = slider.scrollLeft + slider.clientWidth >= slider.scrollWidth - 8;
         slider.scrollBy({ left: atEnd ? -slider.scrollLeft : distance, behavior: "smooth" });
-    }, 3200);
+    }, 2000);
 }
 
 function scrollHomeAchievements(direction) {
