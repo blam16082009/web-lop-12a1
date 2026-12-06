@@ -3336,7 +3336,7 @@ function renderMoments(){
     const all = momentsPool();
     if (!all.length) { sec.classList.add("hidden"); return; }
     sec.classList.remove("hidden");
-    if (!momentsTimer) momentsTimer = setInterval(() => swapMoments(false), 10000);   // cứ 10 giây đổi 6 ảnh mới
+    if (!momentsTimer) momentsTimer = setInterval(() => swapMoments(false), 4000); 
     const sig = all.map(p => p.src).join("|");
     if (box.dataset.sig === sig && box.children.length) return;   // dữ liệu không đổi => không nháy lại
     box.dataset.sig = sig;
