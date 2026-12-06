@@ -13,7 +13,6 @@ let memoryFolders = [];
 let currentFolderId = null;
 let previewBubbles = false;
 let countdownEvents = [];
-let homeAchievementAutoTimer = null;
 let scheduleData = {};
 let lastActionTimestamp = 0;
 let myLikes = JSON.parse(localStorage.getItem('class_my_likes') || '{}');
@@ -231,55 +230,106 @@ function adjustDuration(amount) {
     input.value = val.toFixed(1);
 }
 
+function shadeHex(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = v => Math.max(0, Math.min(255, Math.round(v + (amt >= 0 ? (255 - v) * amt : v * amt))));
+    return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
 function drawWheel(angle) {
     const canvas = document.getElementById("wheel-canvas");
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    const pusatX = canvas.width / 2;
-    const pusatY = canvas.height / 2;
-    const radius = canvas.width / 2 - 5;
+    const SIZE = 420;                                   // toạ độ vẽ cố định, tự co giãn theo CSS
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const px = Math.round(SIZE * dpr);
+    if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, SIZE, SIZE);
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const cx = SIZE / 2, cy = SIZE / 2;
+    const rimOuter = SIZE / 2 - 2;
+    const radius = rimOuter - 14;
+
+    // viền ngoài + đèn LED
+    const rim = ctx.createLinearGradient(0, 0, SIZE, SIZE);
+    rim.addColorStop(0, "#c4b5fd"); rim.addColorStop(.5, "#7c6cf0"); rim.addColorStop(1, "#8dbaf5");
+    ctx.beginPath(); ctx.arc(cx, cy, rimOuter, 0, Math.PI * 2);
+    ctx.fillStyle = rim; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(15,12,40,.55)"; ctx.fill();
+    const leds = 28;
+    for (let i = 0; i < leds; i++) {
+        const a = angle * 0.35 + (i / leds) * Math.PI * 2;
+        const lx = cx + Math.cos(a) * (rimOuter - 7), ly = cy + Math.sin(a) * (rimOuter - 7);
+        ctx.beginPath(); ctx.arc(lx, ly, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 ? "#fff7c2" : "#ffffff";
+        ctx.shadowColor = "rgba(255,255,255,.9)"; ctx.shadowBlur = 6;
+        ctx.fill(); ctx.shadowBlur = 0;
+    }
 
     const currentActiveItems = getActiveWheelItems();
 
     if (currentActiveItems.length === 0) {
         ctx.beginPath();
-        ctx.arc(pusatX, pusatY, radius, 0, 2 * Math.PI);
+        ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
         ctx.fillStyle = cssVar("--card2");
         ctx.fill();
         ctx.fillStyle = cssVar("--muted");
-        ctx.font = "14px Arial";
+        ctx.font = "14px 'Be Vietnam Pro', Arial";
         ctx.textAlign = "center";
-        ctx.fillText("Chưa có dữ liệu để quay", pusatX, pusatY);
+        ctx.fillText("Chưa có dữ liệu để quay", cx, cy + 60);
         return;
     }
 
-    const sliceAngle = (2 * Math.PI) / currentActiveItems.length;
+    const n = currentActiveItems.length;
+    const sliceAngle = (2 * Math.PI) / n;
+    const fontSize = n > 40 ? 9 : n > 24 ? 10.5 : n > 14 ? 12 : 14;
 
     currentActiveItems.forEach((item, i) => {
         const startAngle = angle + i * sliceAngle;
         const endAngle = startAngle + sliceAngle;
+        const base = wheelColors[i % wheelColors.length];
+
+        const g = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius);
+        g.addColorStop(0, shadeHex(base, 0.38));
+        g.addColorStop(1, base);
 
         ctx.beginPath();
-        ctx.moveTo(pusatX, pusatY);
-        ctx.arc(pusatX, pusatY, radius, startAngle, endAngle);
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
         ctx.closePath();
-        ctx.fillStyle = wheelColors[i % wheelColors.length];
+        ctx.fillStyle = g;
         ctx.fill();
-        ctx.strokeStyle = cssVar("--card");
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255,255,255,.55)";
+        ctx.lineWidth = n > 30 ? 0.8 : 1.6;
         ctx.stroke();
 
+        // chữ: tự cắt bớt nếu quá dài
         ctx.save();
-        ctx.translate(pusatX, pusatY);
+        ctx.translate(cx, cy);
         ctx.rotate(startAngle + sliceAngle / 2);
         ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
         ctx.fillStyle = "#1f2340";
-        ctx.font = "bold 13px Arial";
-        ctx.fillText(item, radius - 25, 5);
+        ctx.font = `700 ${fontSize}px 'Be Vietnam Pro', Arial`;
+        let label = String(item);
+        const maxW = radius - 62;
+        if (ctx.measureText(label).width > maxW) {
+            while (label.length > 1 && ctx.measureText(label + "…").width > maxW) label = label.slice(0, -1);
+            label += "…";
+        }
+        ctx.fillText(label, radius - 16, 1);
         ctx.restore();
     });
+
+    // viền trong + nút giữa
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.stroke();
+    const hub = ctx.createRadialGradient(cx, cy, 6, cx, cy, 56);
+    hub.addColorStop(0, "rgba(255,255,255,.95)"); hub.addColorStop(1, "rgba(169,154,244,.9)");
+    ctx.beginPath(); ctx.arc(cx, cy, 54, 0, Math.PI * 2);
+    ctx.fillStyle = hub; ctx.shadowColor = "rgba(40,30,100,.45)"; ctx.shadowBlur = 16;
+    ctx.fill(); ctx.shadowBlur = 0;
 }
 
 function startWheel() {
@@ -289,32 +339,37 @@ function startWheel() {
         return;
     }
     isSpinning = true;
+    const stage = document.getElementById("wheel-canvas-container");
+    const pointer = document.getElementById("wheel-pointer");
+    if (stage) stage.classList.add("spinning");
 
     let durationInput = parseFloat(document.getElementById("wheel-duration-input")?.value || 5.0);
     let duration = (isNaN(durationInput) || durationInput <= 0) ? 5000 : durationInput * 1000;
 
-    let spinAngle = Math.random() * 2500 + 4000; 
+    // số vòng quay vừa phải (đủ "đã" nhưng không bị nhoè/giật khi hiển thị 60fps)
+    const turns = Math.max(5, duration / 1000 * 1.9) + Math.random() * 3;
+    let spinAngle = turns * 2 * Math.PI + Math.random() * 2 * Math.PI;
     let startTime = null;
-    let lastTickIndex = -1; 
+    let lastTickIndex = -1;
+    const easeOut = p => 1 - Math.pow(1 - p, 4);       // nhanh rồi giảm tốc từ từ
 
     function animateSpin(timestamp) {
         if (!startTime) startTime = timestamp;
         const elapsed = timestamp - startTime;
         const progress = Math.min(elapsed / duration, 1);
-        
-        const easeProgress = 1 - (1 - progress) * (1 - progress);
-        const currentRot = currentAngle + easeProgress * spinAngle;
+        const currentRot = currentAngle + easeOut(progress) * spinAngle;
 
         drawWheel(currentRot);
 
         const sliceAngle = (2 * Math.PI) / currentActiveItems.length;
         let normalizedAngle = (1.5 * Math.PI - currentRot) % (2 * Math.PI);
         if (normalizedAngle < 0) normalizedAngle += 2 * Math.PI;
-        
+
         const currentIndex = Math.floor(normalizedAngle / sliceAngle);
-        
+
         if (lastTickIndex !== -1 && lastTickIndex !== currentIndex) {
             if (typeof playSoftNumberTick === 'function') playSoftNumberTick();
+            if (pointer) { pointer.classList.remove("tick"); void pointer.offsetWidth; pointer.classList.add("tick"); }
         }
         lastTickIndex = currentIndex;
 
@@ -322,12 +377,13 @@ function startWheel() {
             requestAnimationFrame(animateSpin);
         } else {
             isSpinning = false;
+            if (stage) { stage.classList.remove("spinning"); stage.classList.add("won"); setTimeout(() => stage.classList.remove("won"), 1800); }
             currentAngle = currentRot % (2 * Math.PI);
 
             // Tính toán người chiến thắng
             let finalNormalized = (1.5 * Math.PI - currentAngle) % (2 * Math.PI);
             if (finalNormalized < 0) finalNormalized += 2 * Math.PI;
-            
+
             const winningSubIndex = Math.floor(finalNormalized / sliceAngle) % currentActiveItems.length;
             const winnerName = currentActiveItems[winningSubIndex];
 
@@ -338,7 +394,7 @@ function startWheel() {
 
             setTimeout(() => {
                 showWinnerModal(winnerName);
-            }, 150);
+            }, 350);
         }
     }
 
@@ -682,6 +738,16 @@ function showPage(page){
     if(page==="memory"){ document.getElementById('folder-view').classList.remove('hidden'); document.getElementById('folder-detail').classList.add('hidden'); renderFolders(); }
     if(page==="clock"){ updateTimerDisplay(); }
 }
+const CD_ACCENTS = [["#ff8a5c", "#ff4d6d"], ["#38bdf8", "#6366f1"], ["#34d399", "#14b8a6"], ["#fbbf24", "#f97316"]];
+function isThptCountdown(ev) {
+    return /thpt|tốt nghiệp.{0,30}(trung học phổ thông|phổ thông)|thi.{0,30}quốc gia/i.test(String(ev.name || ""));
+}
+function cdUnitBoxes(withDays) {
+    return `${withDays ? `<div class="time-box"><strong class="d">00</strong><span>Ngày</span></div>` : ""}
+        <div class="time-box"><strong class="h">00</strong><span>Giờ</span></div>
+        <div class="time-box"><strong class="m">00</strong><span>Phút</span></div>
+        <div class="time-box"><strong class="s">00</strong><span>Giây</span></div>`;
+}
 function renderCountdowns() {
     const container = document.getElementById("countdown-list");
     if (!container) return;
@@ -689,36 +755,66 @@ function renderCountdowns() {
 
     // Ưu tiên ghim sự kiện thi THPT Quốc gia lên đầu danh sách.
     const orderedEvents = [...countdownEvents];
-    const thptIndex = orderedEvents.findIndex(ev =>
-        /thpt|tốt nghiệp.{0,30}(trung học phổ thông|phổ thông)|thi.{0,30}quốc gia/i.test(String(ev.name || ""))
-    );
+    const thptIndex = orderedEvents.findIndex(isThptCountdown);
     if (thptIndex > 0) {
         const [thptEvent] = orderedEvents.splice(thptIndex, 1);
         orderedEvents.unshift(thptEvent);
     }
 
-    orderedEvents.slice(0, 4).forEach((ev, index) => {
+    const shown = orderedEvents.slice(0, 4);
+    const hasFeature = thptIndex !== -1 && shown.length > 0;
+    container.className = "cd-grid" + (hasFeature ? " has-feature" : "") + ` n${shown.length}`;
+
+    shown.forEach((ev, index) => {
+        const featured = hasFeature && index === 0;
+        const acc = CD_ACCENTS[index % CD_ACCENTS.length];
         const card = document.createElement("article");
-        card.className = index === 0 && thptIndex !== -1 ? "countdown-card countdown-card-featured" : "countdown-card";
+        card.className = featured ? "cd-card cd-feature" : "cd-card cd-mini";
         card.id = `ev-${ev.id}`;
-        card.innerHTML = `
-            <button class="btn-delete-item" onclick="deleteEvent(${ev.id})">×</button>
-            <div class="event-icon">${escapeHtml(ev.icon || '📅')}</div>
-            <h3>${escapeHtml(ev.name)}</h3>
-            <p class="event-date">${escapeHtml(String(ev.date || "").split('-').reverse().join('/'))}</p>
-            <div class="countdown-time">
-                <div class="time-box"><strong class="d">00</strong><span>Ngày</span></div>
-                <div class="time-box"><strong class="h">00</strong><span>Giờ</span></div>
-                <div class="time-box"><strong class="m">00</strong><span>Phút</span></div>
-                <div class="time-box"><strong class="s">00</strong><span>Giây</span></div>
-            </div>
-            <p class="event-status">Đang tính...</p>
-        `;
+        card.style.setProperty("--a1", acc[0]);
+        card.style.setProperty("--a2", acc[1]);
+        const dateTxt = escapeHtml(String(ev.date || "").split('-').reverse().join('/'));
+        const icon = escapeHtml(ev.icon || '📅');
+        if (featured) {
+            card.innerHTML = `
+                <button class="btn-delete-item" onclick="deleteEvent(${ev.id})">×</button>
+                <span class="cd-spark s1"></span><span class="cd-spark s2"></span><span class="cd-spark s3"></span>
+                <div class="cd-badge"><i></i> Cột mốc quan trọng nhất</div>
+                <div class="cd-feature-head">
+                    <div class="event-icon cd-icon">${icon}</div>
+                    <div><h3>${escapeHtml(ev.name)}</h3><p class="event-date">📅 ${dateTxt}</p></div>
+                </div>
+                <div class="cd-days"><strong class="d">000</strong><span>ngày nữa</span></div>
+                <div class="countdown-time cd-units">${cdUnitBoxes(false)}</div>
+                <div class="cd-progress"><i class="cd-bar"></i></div>
+                <div class="cd-progress-meta"><span><b class="cd-pct">0%</b> quãng đường năm học đã đi qua</span><span class="cd-chip">...</span></div>
+                <p class="event-status">Đang tính...</p>`;
+        } else {
+            card.innerHTML = `
+                <button class="btn-delete-item" onclick="deleteEvent(${ev.id})">×</button>
+                <div class="cd-mini-top">
+                    <div class="event-icon cd-icon">${icon}</div>
+                    <div class="cd-mini-title"><h3>${escapeHtml(ev.name)}</h3><p class="event-date">${dateTxt}</p></div>
+                    <span class="cd-chip">...</span>
+                </div>
+                <div class="cd-mini-body">
+                    <div class="cd-mini-days"><strong class="d">00</strong><span>ngày</span></div>
+                    <div class="countdown-time cd-units">${cdUnitBoxes(false)}</div>
+                </div>
+                <p class="event-status">Đang tính...</p>`;
+        }
         container.appendChild(card);
     });
     updateCountdowns();
 }
 
+function setCdText(el, v) {
+    if (!el || el.textContent === v) return;
+    el.textContent = v;
+    el.classList.remove("cd-pop");
+    void el.offsetWidth;
+    el.classList.add("cd-pop");
+}
 function updateCountdowns() {
     const now = new Date();
     countdownEvents.forEach(ev => {
@@ -727,24 +823,45 @@ function updateCountdowns() {
 
         const targetDate = new Date(ev.date + "T00:00:00");
         const remaining = targetDate - now;
-        
+
         const dBox = card.querySelector(".d"), hBox = card.querySelector(".h");
         const mBox = card.querySelector(".m"), sBox = card.querySelector(".s");
         const status = card.querySelector(".event-status");
+        const chip = card.querySelector(".cd-chip");
+        const bar = card.querySelector(".cd-bar");
+        const pct = card.querySelector(".cd-pct");
 
         if (remaining <= 0) {
             dBox.textContent = hBox.textContent = mBox.textContent = sBox.textContent = "00";
             status.textContent = "Đã diễn ra! ♡";
+            if (chip) chip.textContent = "Đã diễn ra";
+            if (bar) bar.style.width = "100%";
+            if (pct) pct.textContent = "100%";
+            card.classList.add("is-done");
             return;
         }
+        card.classList.remove("is-done");
 
         const totalSec = Math.floor(remaining / 1000);
         const days = Math.floor(totalSec / 86400);
-        dBox.textContent = String(days).padStart(2, "0");
+        const dayTxt = String(days).padStart(card.classList.contains("cd-feature") ? 3 : 2, "0");
+        if (dBox.textContent !== dayTxt) dBox.textContent = dayTxt;
         hBox.textContent = String(Math.floor((totalSec % 86400) / 3600)).padStart(2, "0");
         mBox.textContent = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-        sBox.textContent = String(totalSec % 60).padStart(2, "0");
+        setCdText(sBox, String(totalSec % 60).padStart(2, "0"));
         status.textContent = `Còn ${days} ngày nữa thôi! ✨`;
+
+        card.classList.toggle("is-soon", days <= 7);
+        if (chip) chip.textContent = days === 0 ? "Hôm nay!" : (days <= 7 ? "Sắp tới 🔥" : `Còn ${days} ngày`);
+
+        if (bar) {
+            // tiến độ: từ 5/9 của năm học đến ngày diễn ra sự kiện
+            const y = targetDate.getFullYear() - (targetDate.getMonth() >= 8 ? 0 : 1);
+            const start = new Date(y, 8, 5);
+            const p = Math.max(0, Math.min(1, (now - start) / (targetDate - start)));
+            bar.style.width = (p * 100).toFixed(1) + "%";
+            if (pct) pct.textContent = Math.round(p * 100) + "%";
+        }
     });
 }
 
@@ -865,56 +982,75 @@ function nextBirthday(dob){
 function bdayKey(m){return `${nextBirthday(m.birthday).date.getFullYear()}|${m.name}`;}
 function getBd(key){if(!bdayData[key])bdayData[key]={react:{},wishes:[]};return bdayData[key];}
 
+function personAvatarHtml(name, photo) {
+    if (photo) return `<img class="pc-avatar-img" src="${photo}" alt="" loading="lazy">`;
+    const parts = String(name || "?").trim().split(/\s+/);
+    const initial = (parts[parts.length - 1] || "?").charAt(0).toUpperCase();
+    return `<span class="pc-avatar-fallback">${escapeHtml(initial)}</span>`;
+}
+const FB_ICON_SVG = `<svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>`;
+function personFbHtml(safeFb) {
+    return safeFb
+        ? `<a class="pc-fb" href="${safeFb}" target="_blank" rel="noopener noreferrer">${FB_ICON_SVG} Facebook</a>`
+        : `<span class="pc-fb is-empty">Chưa có Facebook</span>`;
+}
+function genderChipHtml(g) {
+    const gender = String(g || "");
+    if (gender === "Nữ") return `<span class="pc-chip g-f">♀ Nữ</span>`;
+    if (gender === "Nam") return `<span class="pc-chip g-m">♂ Nam</span>`;
+    return `<span class="pc-chip">${escapeHtml(gender || "Chưa cập nhật")}</span>`;
+}
+
 function renderMembers(keyword=""){
     const list=document.getElementById("member-list"), count=document.getElementById("member-count");
     if(!list) return;
     list.innerHTML="";
     const filtered=members.filter(m=>(m.name||"").toLowerCase().includes(keyword.toLowerCase()));
     count.textContent=`${filtered.length} thành viên`;
-    if(filtered.length===0){list.innerHTML=`<tr><td colspan="8" style="text-align:center;">Không tìm thấy thành viên.</td></tr>`;return;}
+    if(filtered.length===0){list.innerHTML=`<p class="empty-achieve">Không tìm thấy thành viên.</p>`;return;}
     filtered.forEach((m,index)=>{
         const realIndex=members.indexOf(m);
-        const tr=document.createElement("tr");
+        const card=document.createElement("article");
         const safePhoto = safeUrl(m.photo);
-        const avatar=safePhoto?`<img src="${safePhoto}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;">`:"";
         const safeFb = safeUrl(m.facebook);
-        
+
         let isBday=false, bdayTxt="", bdayBadge="";
         if(m.birthday){
             const nb=nextBirthday(m.birthday);
             if(nb.days===0){
-                isBday=true; 
-                bdayBadge=`<span class="bday-badge">🎂 sinh nhật nè 🎂</span>`; 
+                isBday=true;
+                bdayBadge=`<span class="bday-badge">🎂 sinh nhật nè 🎂</span>`;
                 bdayTxt = safeFb ? `<a href="${safeFb}" target="_blank" rel="noopener noreferrer" class="bday-wish-btn" style="text-decoration:none; display:inline-block; margin-left:8px;">Gửi lời chúc</a>` : `<span style="font-size:11px; color:var(--muted); margin-left:8px;">Chưa có FB</span>`;
             } else if(nb.days<=7){
-                isBday=true; 
-                bdayBadge=`<span class="bday-badge">🎂 Còn ${nb.days} ngày</span>`; 
+                isBday=true;
+                bdayBadge=`<span class="bday-badge">🎂 Còn ${nb.days} ngày</span>`;
                 bdayTxt = safeFb ? `<a href="${safeFb}" target="_blank" rel="noopener noreferrer" class="bday-wish-btn" style="text-decoration:none; display:inline-block; margin-left:8px;">Gửi lời chúc</a>` : `<span style="font-size:11px; color:var(--muted); margin-left:8px;">Chưa có FB</span>`;
             }
         }
-        
-        const fbBtn = safeFb 
-            ? `<a href="${safeFb}" target="_blank" rel="noopener noreferrer" style="color:var(--fb-color);text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:4px;">
-                 <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg> Facebook
-               </a>` 
-            : `<span style="color:var(--muted);font-size:12px;">--</span>`;
 
-        tr.className=isBday?"bday-row":"";
-        
-        tr.innerHTML=`
-            <td>${index+1}</td>
-            <td>${avatar}<strong>${escapeHtml(m.name)}</strong>${bdayBadge}</td>
-            <td>${formatBirthday(m.birthday)}</td>
-            <td>${escapeHtml(m.gender||"Chưa cập nhật")}</td>
-            <td><span class="phone-blur">${maskPhone(m.phone)}</span></td>
-            <td>${fbBtn}</td>
-            <td><span class="gmail-blur">${maskGmail(m.gmail)}</span></td>
-            <td class="admin-only">
+        card.className = "person-card" + (isBday ? " is-bday" : "") + (m.gender === "Nữ" ? " is-f" : m.gender === "Nam" ? " is-m" : "");
+        card.style.setProperty("--i", Math.min(index, 14));
+        card.innerHTML=`
+            <span class="pc-no">${String(index+1).padStart(2,"0")}</span>
+            <div class="pc-top">
+                <div class="pc-avatar">${personAvatarHtml(m.name, safePhoto)}</div>
+                <div class="pc-id">
+                    <strong class="pc-name">${escapeHtml(m.name)}</strong>
+                    ${bdayBadge}
+                    <div class="pc-meta">${genderChipHtml(m.gender)}<span class="pc-chip">🎂 ${formatBirthday(m.birthday)}</span></div>
+                </div>
+            </div>
+            <div class="pc-info">
+                <div class="pc-row"><span class="pc-ico">📞</span><span class="phone-blur">${maskPhone(m.phone)}</span></div>
+                <div class="pc-row"><span class="pc-ico">✉️</span><span class="gmail-blur">${maskGmail(m.gmail)}</span></div>
+            </div>
+            <div class="pc-foot">${personFbHtml(safeFb)}</div>
+            <div class="pc-admin admin-only">
                 <button class="mini-btn" onclick="openMemberModal(${realIndex})">Sửa</button>
                 <button class="mini-btn danger" onclick="deleteMember(${realIndex})">Xóa</button>
                 ${bdayTxt}
-            </td>`;
-        list.appendChild(tr);
+            </div>`;
+        list.appendChild(card);
     });
 }
 document.getElementById("search-member").addEventListener("input",function(){renderMembers(this.value.trim());});
@@ -1008,46 +1144,41 @@ function renderTeachers(keyword=""){
     list.innerHTML="";
     const filtered=teachers.filter(t=> (t.name || "").toLowerCase().includes(keyword.toLowerCase()) || (t.subject || "").toLowerCase().includes(keyword.toLowerCase()));
     count.textContent=`${filtered.length} thầy cô`;
-    if(filtered.length===0){list.innerHTML=`<tr><td colspan="9" style="text-align:center;">Không tìm thấy thầy cô.</td></tr>`;return;}
-    
+    if(filtered.length===0){list.innerHTML=`<p class="empty-achieve">Không tìm thấy thầy cô.</p>`;return;}
+
     filtered.forEach((t,index)=>{
         const realIndex=teachers.indexOf(t);
-        const tr=document.createElement("tr");
+        const card=document.createElement("article");
         const safePhoto = safeUrl(t.photo);
-        const avatar=safePhoto?`<img src="${safePhoto}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;">`:"";
-        
-        const roleBadge = t.role === "GVCN" 
-            ? `<span style="display:inline-block; margin-left:6px; padding:2px 8px; border-radius:10px; background:var(--purple); color:#fff; font-size:10px; font-weight:800;">GVCN</span>`
-            : `<span style="display:inline-block; margin-left:6px; padding:2px 8px; border-radius:10px; background:var(--chip); color:var(--muted); font-size:10px; font-weight:700;">GVBM</span>`;
-
         const safeFb = safeUrl(t.facebook);
-        const fbBtn = safeFb 
-            ? `<a href="${safeFb}" target="_blank" rel="noopener noreferrer" style="color:var(--fb-color);text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:4px;">
-                 <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg> Facebook
-               </a>` 
-            : `<span style="color:var(--muted);font-size:12px;">--</span>`;
+        const isHead = t.role === "GVCN";
+        const roleBadge = isHead
+            ? `<span class="pc-role head">👑 GVCN</span>`
+            : `<span class="pc-role">GVBM</span>`;
 
-        tr.innerHTML=`
-            <td>${index+1}</td>
-            <td>
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:220px;">
-                    <div style="display:flex; align-items:center; gap:8px; overflow:hidden;">
-                        ${avatar}<strong>${escapeHtml(t.name)}</strong>
-                    </div>
-                    <div style="flex-shrink:0;">${roleBadge}</div>
+        card.className = "person-card teacher-card" + (isHead ? " is-head" : "");
+        card.style.setProperty("--i", Math.min(index, 14));
+        card.innerHTML=`
+            <span class="pc-no">${String(index+1).padStart(2,"0")}</span>
+            <div class="pc-top">
+                <div class="pc-avatar">${personAvatarHtml(t.name, safePhoto)}</div>
+                <div class="pc-id">
+                    <strong class="pc-name">${escapeHtml(t.name)}</strong>
+                    <div class="pc-meta">${roleBadge}${genderChipHtml(t.gender)}</div>
                 </div>
-            </td>
-            <td><strong style="color:var(--deep);">${escapeHtml(t.subject || "Chưa cập nhật")}</strong></td>
-            <td>${formatBirthday(t.birthday)}</td>
-            <td>${escapeHtml(t.gender||"Chưa cập nhật")}</td>
-            <td><span class="phone-blur">${maskPhone(t.phone)}</span></td>
-            <td>${fbBtn}</td>
-            <td><span class="teacher-gmail-blur">${maskGmail(t.gmail)}</span></td>
-            <td class="admin-only">
+            </div>
+            <div class="pc-subject">📚 ${escapeHtml(t.subject || "Chưa cập nhật")}</div>
+            <div class="pc-info">
+                <div class="pc-row"><span class="pc-ico">🎂</span><span>${formatBirthday(t.birthday)}</span></div>
+                <div class="pc-row"><span class="pc-ico">📞</span><span class="phone-blur">${maskPhone(t.phone)}</span></div>
+                <div class="pc-row"><span class="pc-ico">✉️</span><span class="teacher-gmail-blur">${maskGmail(t.gmail)}</span></div>
+            </div>
+            <div class="pc-foot">${personFbHtml(safeFb)}</div>
+            <div class="pc-admin admin-only">
                 <button class="mini-btn" onclick="openTeacherModal(${realIndex})">Sửa</button>
                 <button class="mini-btn danger" onclick="deleteTeacher(${realIndex})">Xóa</button>
-            </td>`;
-        list.appendChild(tr);
+            </div>`;
+        list.appendChild(card);
     });
 }
 document.getElementById("search-teacher").addEventListener("input",function(){renderTeachers(this.value.trim());});
@@ -1297,51 +1428,103 @@ function fillMarquee(el, cards){
 }
 
 
+const HA_SPEED = 46;           // px mỗi giây — chỉnh số này để chạy nhanh/chậm
+const haState = { slider: null, x: 0, glide: 0, speed: 0, raf: 0, last: 0, hover: false, drag: null, sig: "", suppressClick: false };
+
 function fillHomeAchievementSlider(el, cards) {
     if (!el) return;
     if (!cards.length) {
         el.innerHTML = `<p class="empty-achieve">Chưa có thành tích nào. Admin hãy thêm nhé ♡</p>`;
-        if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer);
-        homeAchievementAutoTimer = null;
+        cancelAnimationFrame(haState.raf);
+        haState.slider = null; haState.sig = "";
         return;
     }
-    el.innerHTML = cards.join("");
-    el.scrollLeft = 0;
+    const sig = cards.join("");
+    if (haState.slider === el && haState.sig === sig && el.querySelector(".ha-track")) return; // dữ liệu không đổi => không giật lại
+    haState.sig = sig;
+    let set = [...cards];
+    while (set.length < 8) set = set.concat(cards);
+    const html = set.join("");
+    el.innerHTML = `<div class="ha-track"><div class="ha-half">${html}</div><div class="ha-half" aria-hidden="true">${html}</div></div>`;
+    haState.slider = el;
+    haState.x = 0; haState.glide = 0;
     startHomeAchievementAutoScroll(el);
 }
 
 function startHomeAchievementAutoScroll(slider) {
     if (!slider) return;
-    if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer);
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (!slider.dataset.autoBound) {
-        slider.dataset.autoBound = "1";
-        slider.addEventListener("mouseenter", () => { if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer); homeAchievementAutoTimer = null; });
-        slider.addEventListener("mouseleave", () => startHomeAchievementAutoScroll(slider));
-        slider.addEventListener("focusin", () => { if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer); homeAchievementAutoTimer = null; });
-        slider.addEventListener("focusout", () => startHomeAchievementAutoScroll(slider));
-        slider.addEventListener("touchstart", () => { if (homeAchievementAutoTimer) clearInterval(homeAchievementAutoTimer); homeAchievementAutoTimer = null; }, { passive: true });
-        slider.addEventListener("touchend", () => setTimeout(() => startHomeAchievementAutoScroll(slider), 1800), { passive: true });
+    if (!slider.dataset.haBound) {
+        slider.dataset.haBound = "1";
+        slider.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") haState.hover = true; });
+        slider.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") haState.hover = false; });
+        slider.addEventListener("focusin", () => { haState.hover = true; });
+        slider.addEventListener("focusout", () => { haState.hover = false; });
+        slider.addEventListener("pointerdown", e => {
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            if (e.target.closest("button, a")) return;
+            haState.drag = { sx: e.clientX, x0: haState.x, moved: false, id: e.pointerId };
+        });
+        slider.addEventListener("pointermove", e => {
+            const d = haState.drag; if (!d) return;
+            const dx = e.clientX - d.sx;
+            if (!d.moved && Math.abs(dx) > 6) {
+                d.moved = true;
+                slider.classList.add("is-drag");
+                try { slider.setPointerCapture(d.id); } catch (err) {}
+            }
+            if (d.moved) { haState.x = d.x0 + dx; haState.glide = 0; }
+        });
+        const endDrag = () => {
+            const d = haState.drag; if (!d) return;
+            if (d.moved) { haState.suppressClick = true; setTimeout(() => { haState.suppressClick = false; }, 0); }
+            haState.drag = null;
+            slider.classList.remove("is-drag");
+        };
+        slider.addEventListener("pointerup", endDrag);
+        slider.addEventListener("pointercancel", endDrag);
+        slider.addEventListener("click", e => {
+            if (haState.suppressClick) { e.stopPropagation(); e.preventDefault(); }
+        }, true);
     }
-    homeAchievementAutoTimer = setInterval(() => {
-        if (!document.body.contains(slider) || document.hidden || slider.matches(":hover") || slider.contains(document.activeElement)) return;
-        const card = slider.querySelector(".achieve-card");
-        if (!card) return;
-        const gap = parseFloat(getComputedStyle(slider).gap) || 18;
-        const distance = card.getBoundingClientRect().width + gap;
-        const atEnd = slider.scrollLeft + slider.clientWidth >= slider.scrollWidth - 8;
-        slider.scrollBy({ left: atEnd ? -slider.scrollLeft : distance, behavior: "smooth" });
-    }, 2000);
+    cancelAnimationFrame(haState.raf);
+    haState.last = 0;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frame = (t) => {
+        const s = haState.slider;
+        if (!s || !document.body.contains(s)) return;       // slider đã bị thay => dừng vòng lặp cũ
+        haState.raf = requestAnimationFrame(frame);
+        const dt = Math.min(0.05, (t - (haState.last || t)) / 1000);
+        haState.last = t;
+        if (s.offsetParent === null || document.hidden) return;   // đang ở trang khác / tab ẩn
+        const track = s.firstElementChild;
+        const half = track && track.firstElementChild ? track.firstElementChild.offsetWidth : 0;
+        if (!half) return;
+        const want = (reduce || haState.hover || haState.drag) ? 0 : HA_SPEED;
+        haState.speed += (want - haState.speed) * Math.min(1, dt * 4);   // tăng/giảm tốc mượt khi rê chuột
+        let dx = -haState.speed * dt;
+        if (Math.abs(haState.glide) > 0.4) {                // trượt mượt khi bấm mũi tên
+            const g = haState.glide * Math.min(1, dt * 7);
+            haState.glide -= g; dx += g;
+        } else haState.glide = 0;
+        haState.x += dx;
+        haState.x = haState.x % half;
+        if (haState.x > 0) haState.x -= half;
+        track.style.transform = `translate3d(${haState.x.toFixed(2)}px,0,0)`;
+    };
+    haState.raf = requestAnimationFrame(frame);
 }
 
 function scrollHomeAchievements(direction) {
     const slider = document.getElementById("home-achieve-marquee");
     if (!slider) return;
     const card = slider.querySelector(".achieve-card");
-    const gap = parseFloat(getComputedStyle(slider).gap) || 18;
-    const distance = card ? card.getBoundingClientRect().width + gap : slider.clientWidth * 0.8;
-    slider.scrollBy({ left: direction * distance * 2, behavior: "smooth" });
+    const dist = (card ? card.offsetWidth + 18 : 258) * 2;
+    haState.glide += -direction * dist;
 }
+
+
+
+
 
 function renderAchievements(){
     const grid = document.getElementById("achieve-grid");
@@ -1462,31 +1645,31 @@ function mileItemHtml(f, i){
     const t = MILE_TYPES[f.type] || null;
     const icon = escapeHtml(f.icon || (t ? t.icon : "📁"));
     const imgs = folderImages(f);
-    const shown = imgs.slice(0, 4);
+    const shown = imgs.slice(0, 8);
     const more = imgs.length - shown.length;
     const total = (f.media || []).length;
     const year = schoolYearOf(f.date);
+    const gold = f.type === "thanhtich";
     const thumbs = shown.map((m, k) => `
         <div class="mile-ph" onclick="openFolderLightbox(${f.id}, ${k})">
-            <img src="${safeUrl(m.src)}" alt="${escapeHtml(f.name)}" loading="lazy">
-            ${k === 3 && more > 0 ? `<span class="mile-more">+${more}</span>` : ""}
+            <img src="${safeUrl(m.src)}" alt="${escapeHtml(f.name)}" loading="lazy" decoding="async">
+            ${k === shown.length - 1 && more > 0 ? `<span class="mile-more">+${more}</span>` : ""}
         </div>`).join("");
+    const subParts = [];
+    if (f.date) subParts.push(formatBirthday(f.date));
+    if (year) subParts.push(year);
     return `
-    <article class="mile-item ${i % 2 ? "right" : "left"}">
-        <div class="mile-node"><span>${icon}</span></div>
+    <article class="mile-item${gold ? " is-gold" : ""}" style="--i:${Math.min(i, 6)}">
+        <div class="mile-node"></div>
         <div class="mile-card">
             <div class="mile-admin admin-only">
                 <button onclick="openFolderModal(${f.id})" title="Sửa dấu mốc">✎</button>
                 <button onclick="deleteFolder(event, ${f.id})" title="Xóa dấu mốc">✕</button>
             </div>
-            <div class="mile-meta">
-                ${f.date ? `<span>📅 ${formatBirthday(f.date)}</span>` : ""}
-                ${t ? `<span>${t.icon} ${t.label}</span>` : ""}
-                ${year ? `<span class="mile-year">Năm học ${year}</span>` : ""}
-            </div>
-            <h3 class="mile-title">${escapeHtml(f.name)}</h3>
+            <h3 class="mile-title">${gold ? `<i class="mile-star">★</i>` : ""}<span class="mile-ico">${icon}</span>${escapeHtml(f.name)}</h3>
+            <div class="mile-sub">${subParts.join(" · ")}${t ? `<span class="mile-type">${t.icon} ${t.label}</span>` : ""}</div>
             ${f.desc ? `<p class="mile-desc">${escapeHtml(f.desc)}</p>` : ""}
-            ${imgs.length ? `<div class="mile-photos n${shown.length}">${thumbs}</div>` : `<div class="mile-empty">Chưa có ảnh nào ♡</div>`}
+            ${imgs.length ? `<div class="mile-photos">${thumbs}</div>` : `<div class="mile-empty">Chưa có ảnh nào ♡</div>`}
             <div class="mile-foot"><button class="mile-open" onclick="openFolderDetail(${f.id})">📂 Xem tất cả (${total})</button></div>
         </div>
     </article>`;
@@ -1904,11 +2087,11 @@ window.goToMember = function(name) {
         const listBody = document.getElementById(listId);
         if (!listBody) return;
 
-        const rows = listBody.querySelectorAll('tr');
+        const rows = listBody.querySelectorAll('.person-card');
         let targetRow = null;
 
         for (let row of rows) {
-            const nameEl = row.querySelector('td:nth-child(2) strong');
+            const nameEl = row.querySelector('.pc-name');
             if (nameEl && nameEl.textContent.trim().toLowerCase() === name.toLowerCase()) {
                 targetRow = row;
                 break;
@@ -2414,39 +2597,38 @@ function renderSpecialEvents() {
 
     specialEvents.forEach((ev, index) => {
         const card = document.createElement("article");
-        card.className = "event-post-card";
-        
+        card.className = "event-post-card ev-card" + (index === 0 ? " ev-first" : "");
+        card.style.setProperty("--i", Math.min(index, 8));
+
         const thumbSrc = safeUrl(ev.thumbnail) || "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cbd5e1'%3E%3Cpath d='M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z'/%3E%3C/svg%3E";
         const safeMediaUrl = safeUrl(ev.mediaUrl);
         let clickAttr = "";
+        const isVideo = (ev.mediaType === 'youtube' || ev.mediaType === 'video') && safeMediaUrl;
+        const isImage = ev.mediaType === 'image' && safeMediaUrl;
 
-        if ((ev.mediaType === 'youtube' || ev.mediaType === 'video') && safeMediaUrl) {
+        if (isVideo) {
             clickAttr = `onclick="window.open('${safeMediaUrl}', '_blank', 'noopener,noreferrer')"`;
-        } else if (ev.mediaType === 'image' && safeMediaUrl) {
+        } else if (isImage) {
             clickAttr = `onclick="openLightbox(['${safeMediaUrl}'], 0, '${escapeHtml(ev.title)}')"`;
         }
 
         card.innerHTML = `
-            <div class="event-post-header">
-                <div>
+            <div class="ev-media" ${clickAttr}>
+                <img src="${thumbSrc}" alt="" loading="lazy">
+                <div class="ev-shade"></div>
+                <span class="ev-date">📅 ${ev.date ? escapeHtml(ev.date.split('-').reverse().join('/')) : 'Sự kiện đặc biệt'}</span>
+                ${(ev.mediaType === 'youtube' || ev.mediaType === 'video') ? `<span class="ev-play"><i></i></span>` : ''}
+                ${isImage ? `<span class="ev-zoom">🔍 Xem ảnh</span>` : ''}
+            </div>
+            <div class="ev-body">
+                <div class="event-post-header">
                     <div class="event-post-title">🎉 ${escapeHtml(ev.title)}</div>
-                    <div class="event-post-date">📅 ${ev.date ? escapeHtml(ev.date.split('-').reverse().join('/')) : 'Sự kiện đặc biệt'}</div>
+                    <div class="admin-only">
+                        <button class="mini-btn danger" onclick="deleteSpecialEvent(${index})">Xóa sự kiện</button>
+                    </div>
                 </div>
-                <div class="admin-only">
-                    <button class="mini-btn danger" onclick="deleteSpecialEvent(${index})">Xóa sự kiện</button>
-                </div>
+                ${ev.desc ? `<p class="event-post-desc">${escapeHtml(ev.desc)}</p>` : ""}
             </div>
-
-            <div style="position:relative; width:100%; border-radius:14px; overflow:hidden; cursor:pointer; margin:15px 0;" ${clickAttr}>
-                <img src="${thumbSrc}" style="width:100%; display:block; aspect-ratio:16/9; object-fit:cover;">
-                ${(ev.mediaType === 'youtube' || ev.mediaType === 'video') ? `
-                <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:rgba(255,0,0,0.9); width:70px; height:50px; border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 15px rgba(0,0,0,0.5);">
-                    <div style="width:0; height:0; border-top:12px solid transparent; border-bottom:12px solid transparent; border-left:20px solid #fff; margin-left:5px;"></div>
-                </div>
-                ` : ''}
-            </div>
-
-            ${ev.desc ? `<p class="event-post-desc">${escapeHtml(ev.desc)}</p>` : ""}
         `;
         feed.appendChild(card);
     });
@@ -3100,6 +3282,16 @@ function renderHome(){
     renderBdaySoon();
     renderMoments();
 }
+
+
+/* Ánh sáng chạy theo con trỏ trên các thẻ (chỉ là hiệu ứng giao diện) */
+document.addEventListener("pointermove", e => {
+    const c = e.target && e.target.closest ? e.target.closest(".person-card, .cd-card, .ev-card, .mile-card") : null;
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    c.style.setProperty("--my", (e.clientY - r.top) + "px");
+}, { passive: true });
 
 let scrollObserver = null;
 

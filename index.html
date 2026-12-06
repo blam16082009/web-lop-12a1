@@ -181,23 +181,7 @@
                     <button class="primary-btn admin-only" style="margin:0;padding:8px 14px;font-size:12px;" onclick="openAddMemberModal()">+ Thêm thành viên</button>
                 </div>
             </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>STT</th>
-                            <th>Họ và tên</th>
-                            <th>Ngày sinh</th>
-                            <th>Giới tính</th>
-                            <th>Số điện thoại</th>
-                            <th>Liên hệ</th>        
-                            <th>Gmail</th>
-                            <th class="admin-only">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody id="member-list"></tbody>
-                </table>
-            </div>
+            <div id="member-list" class="people-grid"></div>
             <p class="privacy-note">♡ Hãy xin phép các bạn trước khi chia sẻ thông tin cá nhân.</p>
         </div>
     </section>
@@ -210,7 +194,7 @@
                 <p>Trình chiếu video, hình ảnh mừng các ngày lễ đặc biệt (20/10, 20/11, Tri ân,...)</p>
                 <button class="primary-btn admin-only" style="margin-top:15px;" onclick="openAddEventVideoModal()">+ Thêm sự kiện / Video</button>
             </div>
-            <div id="events-feed" style="padding: 25px 5%; display: flex; flex-direction: column; gap: 30px;"></div>
+            <div id="events-feed" class="events-grid"></div>
         </div>
     </section>
 
@@ -228,24 +212,7 @@
                     <button class="primary-btn admin-only" style="margin:0;padding:8px 14px;font-size:12px;" onclick="openAddTeacherModal()">+ Thêm thầy cô</button>
                 </div>
             </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>STT</th>
-                            <th>Họ và tên</th>
-                            <th>Bộ môn</th>
-                            <th>Ngày sinh</th>
-                            <th>Giới tính</th>
-                            <th>Số điện thoại</th>
-                            <th>Liên hệ</th>
-                            <th>Gmail</th>
-                            <th class="admin-only">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody id="teacher-list"></tbody>
-                </table>
-            </div>
+            <div id="teacher-list" class="people-grid"></div>
             <p class="privacy-note">♡ Kính trọng và biết ơn thầy cô giáo.</p>
         </div>
     </section>
@@ -297,11 +264,11 @@
             </div>
             
             <div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start; gap:35px; padding:30px 4%;">
-                <div id="wheel-visual-container" style="position:relative; width:min(420px, 100%); min-height:420px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;">
-                    <div id="wheel-canvas-container" style="position:relative; width:420px; height:420px;">
-                        <div style="position:absolute; top:-18px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:16px solid transparent; border-right:16px solid transparent; border-top:32px solid var(--danger); z-index:10; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));"></div>
-                        <canvas id="wheel-canvas" width="420" height="420" style="width:100%; height:100%; border-radius:50%; box-shadow:var(--shadow); border:6px solid var(--purple);"></canvas>
-                        <button onclick="startWheel()" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:80px; height:80px; border-radius:50%; background:var(--purple); color:#fff; border:none; font-weight:800; font-size:16px; box-shadow:0 4px 15px rgba(110,80,170,.35); cursor:pointer; z-index:5;">QUAY</button>
+                <div id="wheel-visual-container" class="wheel-visual">
+                    <div id="wheel-canvas-container" class="wheel-stage">
+                        <div id="wheel-pointer" class="wheel-pointer"></div>
+                        <canvas id="wheel-canvas" class="wheel-canvas" width="420" height="420"></canvas>
+                        <button onclick="startWheel()" class="wheel-spin-btn" type="button">QUAY</button>
                     </div>
                 </div>
 
