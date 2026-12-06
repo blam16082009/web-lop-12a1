@@ -270,6 +270,7 @@
                         <canvas id="wheel-canvas" class="wheel-canvas" width="420" height="420"></canvas>
                         <button onclick="startWheel()" class="wheel-spin-btn" type="button">QUAY</button>
                     </div>
+                    <div id="wheel-guess" class="wheel-guess"></div>
                 </div>
 
                 <div id="wheel-settings-panel" style="flex:1; min-width:340px; max-width:520px; background:var(--card2); padding:22px; border-radius:18px; border:1px solid var(--line); text-align:left;">
@@ -324,6 +325,19 @@
                         <div style="max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; padding:10px; background:var(--field); display:flex; flex-direction:column; gap:8px;" id="wheel-items-list"></div>
                     </div>
                 </div>
+            </div>
+
+            <div id="wheel-stats" class="wheel-stats">
+                <div class="ws-head">
+                    <div>
+                        <span class="tag">LEADERBOARD</span>
+                        <h2>Bảng xếp hạng <span>may mắn</span></h2>
+                        <p id="ws-sub"></p>
+                    </div>
+                    <button class="mini-btn" type="button" onclick="resetWheelStats()">🗑️ Xóa thống kê</button>
+                </div>
+                <div id="ws-podium" class="ws-podium"></div>
+                <div id="ws-list" class="ws-list"></div>
             </div>
         </div>
     </section>

@@ -95,6 +95,8 @@ function initWheelDefault() {
     }
     renderWheelList();
     drawWheel(0);
+    refreshWheelGuess();
+    renderWheelStats();
 }
 
 function switchWheelMode(mode) {
@@ -117,6 +119,7 @@ function switchWheelMode(mode) {
         numConfig.classList.add("hidden");
         canvasContainer.classList.remove("hidden");
         visualContainer.classList.remove("hidden");
+        const _ws = document.getElementById("wheel-stats"); if (_ws) _ws.classList.remove("hidden");
         numberGridContainer.classList.add("hidden");
         settingsPanel.style.maxWidth = "520px";
         settingsPanel.style.flex = "1 1 340px";
@@ -130,6 +133,7 @@ function switchWheelMode(mode) {
         nameConfig.classList.add("hidden");
         canvasContainer.classList.add("hidden");
         visualContainer.classList.add("hidden");
+        const _ws2 = document.getElementById("wheel-stats"); if (_ws2) _ws2.classList.add("hidden");
         numberGridContainer.classList.remove("hidden");
         settingsPanel.style.maxWidth = "1100px";
         settingsPanel.style.flex = "1 1 100%";
@@ -169,6 +173,7 @@ function renderWheelList() {
     if (wheelItems.length === 0) {
         container.innerHTML = `<span style="color:var(--muted); font-size:13px; text-align:center; padding:15px;">Danh sách trống</span>`;
         drawWheel(0);
+        refreshWheelGuess();
         return;
     }
     
@@ -190,6 +195,7 @@ function renderWheelList() {
     });
     
     drawWheel(currentAngle);
+    refreshWheelGuess();
 }
 
 function toggleItemActive(index) {
@@ -332,6 +338,84 @@ function drawWheel(angle) {
     ctx.fill(); ctx.shadowBlur = 0;
 }
 
+/* ===== Thống kê trúng thưởng + dòng dự đoán (chỉ lưu trên thiết bị này, không đụng Firebase) ===== */
+const WHEEL_STATS_KEY = 'class_wheel_stats_v1';
+let wheelGuessName = null;
+function loadWheelStats() {
+    try {
+        const s = JSON.parse(localStorage.getItem(WHEEL_STATS_KEY) || 'null');
+        if (s && typeof s.total === 'number' && s.wins && typeof s.wins === 'object') return s;
+    } catch (e) {}
+    return { total: 0, wins: {} };
+}
+function saveWheelStats(s) { try { localStorage.setItem(WHEEL_STATS_KEY, JSON.stringify(s)); } catch (e) {} }
+function recordWheelWin(name) {
+    if (!name) return;
+    const s = loadWheelStats();
+    s.total += 1;
+    s.wins[name] = (s.wins[name] || 0) + 1;
+    saveWheelStats(s);
+    renderWheelStats();
+}
+function resetWheelStats() {
+    if (!confirm("Xóa toàn bộ thống kê lượt quay trên thiết bị này?")) return;
+    saveWheelStats({ total: 0, wins: {} });
+    renderWheelStats();
+}
+function renderWheelStats() {
+    const pod = document.getElementById("ws-podium"), list = document.getElementById("ws-list"), sub = document.getElementById("ws-sub");
+    if (!pod || !list) return;
+    const s = loadWheelStats();
+    const names = new Set(members.map(m => m.name).filter(Boolean));
+    Object.keys(s.wins).forEach(n => names.add(n));
+    const rows = [...names].map(n => ({ name: n, wins: s.wins[n] || 0, member: members.find(m => m.name === n) }));
+    rows.sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name, "vi"));
+    const pct = w => s.total ? (w / s.total) * 100 : 0;
+    const fmt = w => (Math.round(pct(w) * 10) / 10).toString().replace(".", ",") + "%";
+
+    if (sub) sub.textContent = s.total
+        ? `Tính trên ${s.total} lượt quay · ${rows.length} thành viên · nếu hoàn toàn đều thì mỗi người khoảng ${(100 / rows.length).toFixed(1).replace(".", ",")}%`
+        : "Chưa có lượt quay nào — quay thử để bảng bắt đầu xếp hạng!";
+
+    // Top 3 (xếp 2 - 1 - 3 như bục nhận giải)
+    const top = rows.filter(r => r.wins > 0).slice(0, 3);
+    const medals = ["🥇", "🥈", "🥉"];
+    pod.innerHTML = [1, 0, 2].map(i => {
+        const r = top[i];
+        if (!r) return `<div class="ws-pod p${i + 1} is-empty"><div class="ws-medal">${medals[i]}</div><div class="ws-av"><span class="pc-avatar-fallback">?</span></div><strong>—</strong><span class="ws-pod-pct">0%</span></div>`;
+        const photo = r.member ? safeUrl(r.member.photo) : "";
+        return `<div class="ws-pod p${i + 1}"><div class="ws-medal">${medals[i]}</div><div class="ws-av">${personAvatarHtml(r.name, photo)}</div><strong>${escapeHtml(r.name)}</strong><span class="ws-pod-pct">${fmt(r.wins)}</span><small>${r.wins} lượt trúng</small></div>`;
+    }).join("");
+
+    // Bảng xếp hạng đầy đủ tất cả thành viên
+    const maxWins = rows.length ? Math.max(1, rows[0].wins) : 1;
+    let lastWins = null, lastRank = 0;
+    list.innerHTML = rows.map((r, idx) => {
+        if (r.wins !== lastWins) { lastRank = idx + 1; lastWins = r.wins; }
+        const rankTxt = r.wins > 0 ? `#${lastRank}` : "–";
+        return `<div class="ws-row${r.wins > 0 ? " has" : ""}${r.wins > 0 && lastRank <= 3 ? " top" : ""}">
+            <span class="ws-rank">${rankTxt}</span>
+            <span class="ws-name">${escapeHtml(r.name)}</span>
+            <span class="ws-bar"><i style="width:${(r.wins / maxWins) * 100}%"></i></span>
+            <span class="ws-pct">${fmt(r.wins)}</span>
+            <span class="ws-cnt">${r.wins} lượt</span>
+        </div>`;
+    }).join("") || `<p class="empty-achieve">Chưa có thành viên nào.</p>`;
+}
+const GUESS_LEADS = ["Linh cảm mách bảo rằng lần này sẽ là", "Có tin đồn người may mắn là", "Quả cầu pha lê thì thầm:", "Hình như vận may đang nghiêng về phía"];
+function refreshWheelGuess(force) {
+    const el = document.getElementById("wheel-guess");
+    if (!el) return;
+    const act = getActiveWheelItems();
+    if (!act.length) { el.innerHTML = ""; wheelGuessName = null; return; }
+    if (!force && wheelGuessName && act.includes(wheelGuessName)) return;
+    wheelGuessName = act[Math.floor(Math.random() * act.length)];   // ngẫu nhiên độc lập, không liên quan kết quả vòng quay
+    const lead = GUESS_LEADS[Math.floor(Math.random() * GUESS_LEADS.length)];
+    el.classList.remove("show"); void el.offsetWidth;
+    el.innerHTML = `<span class="wg-line"><span class="wg-ico">🔮</span> ${lead} <b>${escapeHtml(wheelGuessName)}</b>…</span><small>chỉ để vui, không ảnh hưởng kết quả</small>`;
+    el.classList.add("show");
+}
+
 function startWheel() {
     const currentActiveItems = getActiveWheelItems();
     if (isSpinning || currentActiveItems.length === 0) {
@@ -388,6 +472,8 @@ function startWheel() {
             const winnerName = currentActiveItems[winningSubIndex];
 
             lastWinnerIndex = wheelItems.findIndex(i => i.name === winnerName && i.active);
+            recordWheelWin(winnerName);
+            setTimeout(() => refreshWheelGuess(true), 1200);
 
             // Phát tiếng Ting Ting khi trúng thưởng
             if (typeof playSoftNumberWin === 'function') playSoftNumberWin();
@@ -1146,6 +1232,7 @@ function renderTeachers(keyword=""){
     count.textContent=`${filtered.length} thầy cô`;
     if(filtered.length===0){list.innerHTML=`<p class="empty-achieve">Không tìm thấy thầy cô.</p>`;return;}
 
+    filtered.sort((x,y)=>(y.role==="GVCN")-(x.role==="GVCN"));   // GVCN luôn đứng đầu
     filtered.forEach((t,index)=>{
         const realIndex=teachers.indexOf(t);
         const card=document.createElement("article");
@@ -1153,7 +1240,7 @@ function renderTeachers(keyword=""){
         const safeFb = safeUrl(t.facebook);
         const isHead = t.role === "GVCN";
         const roleBadge = isHead
-            ? `<span class="pc-role head">👑 GVCN</span>`
+            ? `<span class="pc-role head">👑 Giáo viên chủ nhiệm</span>`
             : `<span class="pc-role">GVBM</span>`;
 
         card.className = "person-card teacher-card" + (isHead ? " is-head" : "");
@@ -3232,21 +3319,75 @@ function renderBdaySoon(){
     }).join("");
 }
 function seededRand(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-function shuffleMoments(){ momentsSeed = Math.floor(Math.random() * 1e6); renderMoments(); }
+let momentsTimer = null, momentsSwapping = false;
+function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function momentsPool() {
+    const all = [];
+    memoryFolders.forEach(f => folderImages(f).forEach(m => all.push({ src: rawUrl(m.src), cap: f.name || "" })));
+    return all;
+}
+function momentFigureHtml(p) {
+    return `<figure data-src="${escapeHtml(p.src)}"><img class="zoomable" src="${escapeHtml(p.src)}" alt="${escapeHtml(p.cap)}" data-cap="${escapeHtml(p.cap)}" loading="lazy"></figure>`;
+}
+function shuffleMoments() { swapMoments(true); }
 function renderMoments(){
     const sec = document.getElementById("home-moments-section"), box = document.getElementById("home-moments");
     if (!sec || !box) return;
-    const all = [];
-    memoryFolders.forEach(f => folderImages(f).forEach(m => all.push({ src: rawUrl(m.src), cap: f.name || "" })));
+    const all = momentsPool();
     if (!all.length) { sec.classList.add("hidden"); return; }
     sec.classList.remove("hidden");
+    if (!momentsTimer) momentsTimer = setInterval(() => swapMoments(false), 10000);   // cứ 10 giây đổi 6 ảnh mới
+    const sig = all.map(p => p.src).join("|");
+    if (box.dataset.sig === sig && box.children.length) return;   // dữ liệu không đổi => không nháy lại
+    box.dataset.sig = sig;
     const rnd = seededRand(momentsSeed), arr = [...all];
     for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
     const pick = arr.slice(0, 6);
     box.classList.toggle("few", pick.length < 6);
-    box.innerHTML = pick.map(p =>
-        `<figure><img class="zoomable" src="${escapeHtml(p.src)}" alt="${escapeHtml(p.cap)}" data-cap="${escapeHtml(p.cap)}" loading="lazy"></figure>`).join("");
+    box.innerHTML = pick.map(momentFigureHtml).join("");
 }
+function swapMoments(manual) {
+    const box = document.getElementById("home-moments");
+    if (!box || box.offsetParent === null || document.hidden || momentsSwapping) return;
+    if (!manual && box.matches(":hover")) return;                 // đang rê chuột vào ảnh thì không đổi
+    const figs = [...box.querySelectorAll("figure")];
+    const all = momentsPool();
+    if (!figs.length || all.length <= figs.length) return;        // không đủ ảnh để đổi
+    const current = figs.map(f => f.dataset.src || "");
+    let pool = all.filter(p => !current.includes(p.src));
+    if (pool.length < figs.length) pool = all.filter(p => !current.includes(p.src)).concat(shuffleArr(all.filter(p => current.includes(p.src))));
+    const picks = shuffleArr(pool.slice()).slice(0, figs.length);
+    momentsSwapping = true;
+    // tải sẵn ảnh rồi mới đổi => không bị trắng/giật
+    Promise.all(picks.map(p => new Promise(res => {
+        const im = new Image(); const t = setTimeout(() => res(false), 5000);
+        im.onload = () => { clearTimeout(t); res(true); };
+        im.onerror = () => { clearTimeout(t); res(false); };
+        im.src = p.src;
+    }))).then(oks => {
+        figs.forEach((fig, i) => {
+            if (!oks[i]) return;
+            setTimeout(() => {
+                if (!document.body.contains(fig)) return;
+                const p = picks[i];
+                const old = fig.querySelector("img");
+                const img = document.createElement("img");
+                img.className = "zoomable mm-in";
+                img.src = p.src; img.alt = p.cap; img.dataset.cap = p.cap;
+                fig.appendChild(img);
+                void img.offsetWidth;
+                img.classList.add("mm-show");
+                setTimeout(() => {
+                    if (old && old.parentNode === fig) old.remove();
+                    img.classList.remove("mm-in", "mm-show");
+                    fig.dataset.src = p.src;
+                }, 1500);
+            }, i * 160);
+        });
+        setTimeout(() => { momentsSwapping = false; }, figs.length * 160 + 1600);
+    });
+}
+
 function initFallingDecorations() {
     if (document.getElementById("falling-decorations")) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
