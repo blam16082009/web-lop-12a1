@@ -1795,7 +1795,7 @@ body.light-mode .mile-item.is-gold .mile-title{color:#b7791f}
 @keyframes wgIn{from{opacity:0;transform:translateY(8px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
 @keyframes wgGlow{0%,100%{text-shadow:0 0 0 rgba(169,154,244,0)}50%{text-shadow:0 0 14px rgba(169,154,244,.85)}}
 .wheel-visual{flex-direction:column;align-items:center}
-.wheel-guess{width:100%;margin-top:26px;min-height:46px;text-align:center;opacity:0}
+.wheel-guess{width:100%;margin-top:26px;min-height:32px;text-align:center;opacity:0}
 .wheel-guess.show{opacity:1;animation:wgIn .7s ease both}
 .wheel-guess .wg-line{display:inline-block;padding:9px 18px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--text);background:linear-gradient(120deg,rgba(169,154,244,.16),rgba(141,186,245,.12));border:1px solid rgba(169,154,244,.35)}
 .wheel-guess b{color:var(--purple);font-weight:800;animation:wgGlow 2.4s ease-in-out infinite}
@@ -1864,3 +1864,92 @@ body.light-mode .ws-pod.p1 .ws-pod-pct{color:#b7791f}
     .teacher-card.is-head .pc-info{grid-template-columns:1fr}
     .teacher-card.is-head .pc-avatar{flex-basis:84px;width:84px;height:84px}
 }
+
+/* ======================================================================
+   V7 — Toàn màn hình (Vòng quay, Đồng hồ) + Countdown nhỏ gọn hơn
+   ====================================================================== */
+.fs-btn{align-self:center;margin:0 0 14px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--deep);font-size:12.5px;font-weight:700;cursor:pointer;transition:transform .2s,background .2s,color .2s}
+.fs-btn:hover{background:var(--purple);color:#fff;transform:translateY(-2px)}
+.fs-btn-corner{position:absolute;top:12px;right:12px;margin:0}
+.clock-box{position:relative}
+.wheel-spin-btn{width:20%;height:20%;font-size:clamp(13px,1.7vw,16px)}
+
+/* khi đang toàn màn hình: nút trở thành nút thoát ở góc trên phải */
+.page.is-fs .fs-btn{position:fixed;top:16px;right:18px;z-index:960;margin:0;padding:10px 18px;font-size:13.5px;background:rgba(20,18,45,.75);color:#fff;border-color:rgba(255,255,255,.25);backdrop-filter:blur(8px)}
+.page.is-fs .fs-btn:hover{background:var(--danger);border-color:var(--danger)}
+body.has-fs .fb-contact-btn,body.has-fs footer{display:none}
+
+/* --- Vòng quay: giữa là vòng quay + dự đoán, phải là bảng rank --- */
+#wheel-page.is-fs .full-page-card{position:fixed;inset:0;z-index:900;width:100%;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,31vw);grid-template-rows:minmax(0,1fr);
+    background:radial-gradient(70% 60% at 35% 45%,rgba(124,108,240,.28),transparent 70%),rgba(8,6,24,.80);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2)}
+body.light-mode #wheel-page.is-fs .full-page-card,body.light-mode #clock-page.is-fs .full-page-card{background:radial-gradient(70% 60% at 35% 45%,rgba(124,108,240,.25),transparent 70%),rgba(235,238,252,.82);color:var(--text)}
+#wheel-page.is-fs .achieve-hero{display:none}
+#wheel-page.is-fs .wheel-main{grid-column:1;grid-row:1;display:flex!important;align-items:center!important;justify-content:center!important;padding:20px 10px!important;min-height:0}
+#wheel-page.is-fs #wheel-settings-panel{display:none!important}
+#wheel-page.is-fs .wheel-visual{width:auto;padding:0;justify-content:center}
+#wheel-page.is-fs .wheel-stage{width:min(70vh,calc(69vw - 120px))}
+#wheel-page.is-fs .wheel-spin-btn{font-size:clamp(18px,2.4vw,32px);border-width:5px}
+#wheel-page.is-fs .wheel-guess{margin-top:30px}
+#wheel-page.is-fs .wheel-guess .wg-line{font-size:clamp(14px,1.4vw,20px);padding:11px 24px}
+#wheel-page.is-fs .wheel-stats{grid-column:2;grid-row:1;margin:70px 18px 18px 0;padding:18px 16px;height:calc(100% - 88px);display:flex;flex-direction:column;overflow:hidden;min-height:0;
+    background:rgba(18,16,44,.62);border-color:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.light-mode #wheel-page.is-fs .wheel-stats{background:rgba(255,255,255,.7)}
+#wheel-page.is-fs .ws-head h2{font-size:20px;margin:6px 0 2px}
+#wheel-page.is-fs .ws-head p{font-size:11.5px}
+#wheel-page.is-fs .ws-podium{margin:14px auto 12px;gap:8px}
+#wheel-page.is-fs .ws-pod{padding:10px 6px}
+#wheel-page.is-fs .ws-pod.p1{padding-top:16px;padding-bottom:12px}
+#wheel-page.is-fs .ws-av{width:42px;height:42px}
+#wheel-page.is-fs .ws-pod.p1 .ws-av{width:56px;height:56px}
+#wheel-page.is-fs .ws-pod strong{font-size:12px}
+#wheel-page.is-fs .ws-pod.p1 strong{font-size:13.5px}
+#wheel-page.is-fs .ws-pod-pct{font-size:17px}
+#wheel-page.is-fs .ws-pod.p1 .ws-pod-pct{font-size:23px}
+#wheel-page.is-fs .ws-medal{font-size:22px}
+#wheel-page.is-fs .ws-pod.p1 .ws-medal{font-size:28px}
+#wheel-page.is-fs .ws-list{flex:1;max-height:none;min-height:0}
+#wheel-page.is-fs .ws-row{grid-template-columns:34px minmax(0,1fr) minmax(36px,.7fr) 50px;padding:6px 10px;font-size:12.5px}
+#wheel-page.is-fs .ws-cnt{display:none}
+@media(max-width:900px){
+    #wheel-page.is-fs .full-page-card{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow-y:auto}
+    #wheel-page.is-fs .wheel-stage{width:min(80vw,46vh)}
+    #wheel-page.is-fs .wheel-stats{grid-column:1;grid-row:2;margin:10px 12px 16px;height:auto;max-height:60vh}
+}
+
+/* --- Đồng hồ: số to giữa màn hình --- */
+#clock-page.is-fs .full-page-card{position:fixed;inset:0;z-index:900;width:100%;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;overflow:auto;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(70% 60% at 50% 40%,rgba(124,108,240,.28),transparent 70%),rgba(8,6,24,.82);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+#clock-page.is-fs .achieve-hero{display:none}
+#clock-page.is-fs .clock-main{padding:0!important;width:100%;justify-content:center!important}
+#clock-page.is-fs .clock-box{flex:none!important;width:min(1200px,94vw)!important;max-width:none!important;padding:4vh 3vw!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#clock-page.is-fs .clock-box h2{font-size:clamp(18px,2vw,28px)!important;margin-bottom:8px!important}
+#clock-page.is-fs .clock-box>p{font-size:clamp(13px,1.2vw,17px)!important;margin-bottom:2vh!important}
+#clock-page.is-fs #timer-display{font-size:clamp(56px,min(12vw,30vh),320px)!important;white-space:nowrap;letter-spacing:.02em!important;line-height:1.05!important;text-shadow:0 0 50px rgba(169,154,244,.45)}
+#clock-page.is-fs .clock-box input{width:clamp(72px,8vw,130px)!important;padding:clamp(8px,1.4vh,16px) 6px!important;font-size:clamp(20px,2.6vw,38px)!important}
+#clock-page.is-fs .clock-box .primary-btn{font-size:clamp(14px,1.4vw,20px)!important;padding:clamp(10px,1.8vh,18px) clamp(18px,2.4vw,36px)!important}
+
+/* --- Countdown: thẻ nhỏ gọn hơn --- */
+.cd-grid{gap:12px}
+.cd-feature{padding:22px 24px 18px}
+.cd-feature-head{margin-top:14px}
+.cd-days{margin:12px 0 2px}
+.cd-days strong{font-size:clamp(60px,7.4vw,104px)}
+.cd-feature .time-box{padding:9px 6px;border-radius:14px}
+.cd-feature .time-box strong{font-size:clamp(22px,2.7vw,32px)}
+.cd-progress{margin-top:14px;height:8px}
+.cd-mini{gap:7px;padding:10px 15px 9px 19px;border-radius:16px}
+.cd-mini::before{width:4px}
+.cd-mini-top{gap:10px}
+.cd-mini .event-icon{width:32px;height:32px;font-size:16px;border-radius:10px}
+.cd-mini h3{font-size:13.5px}
+.cd-mini .event-date{font-size:11px}
+.cd-mini .cd-chip{font-size:10px;padding:3px 9px}
+.cd-mini-body{gap:10px}
+.cd-mini-days strong{font-size:clamp(26px,2.8vw,36px)}
+.cd-mini-days span{font-size:10.5px}
+.cd-mini .cd-units{gap:5px}
+.cd-mini .time-box{min-width:40px;padding:4px 3px;border-radius:8px}
+.cd-mini .time-box strong{font-size:13px}
+.cd-mini .time-box span{font-size:8px}
+.cd-mini .event-status{display:none}

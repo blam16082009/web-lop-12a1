@@ -224,8 +224,9 @@
                 <h1>Hẹn giờ <span>đếm ngược</span></h1>
                 <p>Nhập Giờ / Phút / Giây — hết giờ sẽ có chuông báo.</p>
             </div>
-            <div style="display:flex; flex-wrap:wrap; gap:28px; padding:30px 5%; justify-content:center;">
-                <div style="flex:1; min-width:300px; max-width:480px; background:var(--card2); border:1px solid var(--line); border-radius:20px; padding:28px; text-align:center;">
+            <div class="clock-main" style="display:flex; flex-wrap:wrap; gap:28px; padding:30px 5%; justify-content:center;">
+                <div class="clock-box" style="flex:1; min-width:300px; max-width:480px; background:var(--card2); border:1px solid var(--line); border-radius:20px; padding:28px; text-align:center;">
+                    <button class="fs-btn fs-btn-corner" type="button" onclick="toggleFs('clock')" data-fs-label="clock">⛶ Toàn màn hình</button>
                     <h2 style="font-size:16px; color:var(--deep); margin-bottom:6px;">⏳ Hẹn giờ đếm ngược</h2>
                     <p style="color:var(--muted); font-size:12px; margin-bottom:18px;">Nhập Giờ / Phút / Giây rồi bấm Bắt đầu</p>
                     <div id="timer-display" style="font-size:clamp(36px,8vw,64px); font-weight:800; color:var(--text); letter-spacing:2px; font-variant-numeric:tabular-nums; line-height:1.2;">00:00:00</div>
@@ -263,8 +264,9 @@
                 <p>Quay tên thành viên hoặc random số ngẫu nhiên!</p>
             </div>
             
-            <div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start; gap:35px; padding:30px 4%;">
+            <div class="wheel-main" style="display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start; gap:35px; padding:30px 4%;">
                 <div id="wheel-visual-container" class="wheel-visual">
+                    <button class="fs-btn" type="button" onclick="toggleFs('wheel')" data-fs-label="wheel">⛶ Toàn màn hình</button>
                     <div id="wheel-canvas-container" class="wheel-stage">
                         <div id="wheel-pointer" class="wheel-pointer"></div>
                         <canvas id="wheel-canvas" class="wheel-canvas" width="420" height="420"></canvas>

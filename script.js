@@ -247,9 +247,11 @@ function drawWheel(angle) {
     const ctx = canvas.getContext("2d");
     const SIZE = 420;                                   // toạ độ vẽ cố định, tự co giãn theo CSS
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const px = Math.round(SIZE * dpr);
+    const cssPx = Math.max(SIZE, canvas.clientWidth || SIZE);
+    const px = Math.min(2600, Math.round(cssPx * dpr));
     if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const k = px / SIZE;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.clearRect(0, 0, SIZE, SIZE);
 
     const cx = SIZE / 2, cy = SIZE / 2;
@@ -412,9 +414,43 @@ function refreshWheelGuess(force) {
     wheelGuessName = act[Math.floor(Math.random() * act.length)];   // ngẫu nhiên độc lập, không liên quan kết quả vòng quay
     const lead = GUESS_LEADS[Math.floor(Math.random() * GUESS_LEADS.length)];
     el.classList.remove("show"); void el.offsetWidth;
-    el.innerHTML = `<span class="wg-line"><span class="wg-ico">🔮</span> ${lead} <b>${escapeHtml(wheelGuessName)}</b>…</span><small>chỉ để vui, không ảnh hưởng kết quả</small>`;
+    el.innerHTML = `<span class="wg-line"><span class="wg-ico">🔮</span> ${lead} <b>${escapeHtml(wheelGuessName)}</b>…</span>`;
     el.classList.add("show");
 }
+
+/* ===== Chế độ toàn màn hình cho Vòng quay & Đồng hồ (chỉ là giao diện) ===== */
+function setFs(kind, on) {
+    const page = document.getElementById(kind + "-page");
+    if (!page) return;
+    page.classList.toggle("is-fs", on);
+    document.body.classList.toggle("has-fs", [...document.querySelectorAll(".page.is-fs")].length > 0);
+    document.querySelectorAll(`[data-fs-label="${kind}"]`).forEach(b => { b.textContent = on ? "✕ Thoát toàn màn hình" : "⛶ Toàn màn hình"; });
+    if (on) {
+        try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    } else if (document.fullscreenElement) {
+        try { const r = document.exitFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    }
+    // vẽ lại vòng quay cho sắc nét theo kích thước mới
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (kind === "wheel" && !isSpinning) drawWheel(currentAngle); }));
+}
+function toggleFs(kind) {
+    const page = document.getElementById(kind + "-page");
+    if (page) setFs(kind, !page.classList.contains("is-fs"));
+}
+function exitAllFs() {
+    ["wheel", "clock"].forEach(k => { const p = document.getElementById(k + "-page"); if (p && p.classList.contains("is-fs")) setFs(k, false); });
+}
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) exitAllFs(); });
+document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (!document.getElementById("lightbox").classList.contains("hidden")) return;
+    if (document.querySelector("#modal-container .modal-overlay")) return;
+    exitAllFs();
+});
+window.addEventListener("resize", () => {
+    const c = document.getElementById("wheel-canvas");
+    if (c && c.clientWidth && !isSpinning) drawWheel(currentAngle);
+});
 
 function startWheel() {
     const currentActiveItems = getActiveWheelItems();
@@ -803,6 +839,7 @@ function showProgressModal(title) {
 function closeModal(){document.getElementById("modal-container").innerHTML="";}
 
 function showPage(page){
+    if (typeof exitAllFs === "function") exitAllFs();
     ["home","members","teachers","events","wheel","schedule","achieve","memory","clock"].forEach(p=>{
         const el=document.getElementById(p+"-page"); if(el) el.classList.toggle("hidden",page!==p);
         const nav=document.getElementById("nav-"+p); if(nav) nav.classList.toggle("active",page===p);
