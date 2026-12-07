@@ -15,18 +15,17 @@
 .xmas-skip:hover{background:#1a2030;color:#fff}
 
 /* Nền giáng sinh (ASCII hạ xuống phía sau nội dung) */
-#xmas-bg{will-change:opacity;position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;object-position:45% 50%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 2s ease}
+#xmas-bg{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;object-position:45% 50%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 2s ease}
 #xmas-bg.show{opacity:.34}
-body.light-mode #xmas-bg{filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply}
-body.light-mode #xmas-bg.show{opacity:.22}
+body.light-mode #xmas-bg.show{opacity:.3}
 
 /* Tuyết rơi phủ lên trang (không chặn click) */
-#xmas-snow{will-change:transform;position:fixed;inset:0;width:100vw;height:100vh;z-index:20;pointer-events:none}
+#xmas-snow{position:fixed;inset:0;width:100vw;height:100vh;z-index:20;pointer-events:none}
 
 /* Dây đèn nhấp nháy ở mép trên */
 #xmas-lights{position:fixed;top:0;left:0;right:0;height:26px;z-index:101;pointer-events:none;display:flex;justify-content:space-around;align-items:flex-start;overflow:hidden}
 #xmas-lights::before{content:"";position:absolute;left:0;right:0;top:3px;height:2px;background:rgba(90,90,90,.55)}
-#xmas-lights i{will-change:opacity,transform;position:relative;margin-top:4px;width:8px;height:13px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;background:currentColor;box-shadow:0 0 9px 3px currentColor;animation:xmasBlink 1.6s ease-in-out infinite alternate}
+#xmas-lights i{position:relative;margin-top:4px;width:8px;height:13px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;background:currentColor;box-shadow:0 0 9px 3px currentColor;animation:xmasBlink 1.6s ease-in-out infinite alternate}
 #xmas-lights i:nth-child(even){margin-top:7px}
 #xmas-lights i:nth-child(4n+1){color:#ff4a5c}
 #xmas-lights i:nth-child(4n+2){color:#ffd24a;animation-delay:.4s}
@@ -42,5 +41,11 @@ body.light-mode #xmas-bg.show{opacity:.22}
 body.xmas-mode .navbar{border-bottom-color:rgba(255,90,100,.5);box-shadow:0 8px 24px -12px rgba(255,70,90,.6)}
 body.xmas-mode footer{border-top-color:rgba(61,220,132,.5)}
 body.xmas-mode .hero-grad{background-image:linear-gradient(120deg,#ff5468,#ffd76a 45%,#3ddc84,#ff5468)}
+
+/* Bỏ làm mờ nền ở thanh trên/chân trang khi có tuyết (làm mờ lại mỗi khung hình rất nặng) — thay bằng nền đặc hơn */
+body.xmas-mode .navbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(13,13,16,.97)}
+body.xmas-mode footer{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(13,13,15,.98)}
+body.xmas-mode.light-mode .navbar{background:rgba(255,255,255,.97)}
+body.xmas-mode.light-mode footer{background:rgba(255,255,255,.98)}
 
 @media(prefers-reduced-motion:reduce){#xmas-lights i{animation:none}}

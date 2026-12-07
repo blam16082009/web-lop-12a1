@@ -10,7 +10,17 @@
 /* ---------- 1) VÒNG QUAY ---------- */
 var origDraw = window.drawWheel;
 if (typeof origDraw === 'function') {
-  var L = { key: '', slices: null, rim: null, over: null, led: null }, idleT = 0;
+  var L = { key: '', slices: null, rim: null, over: null, led: null }, idleT = 0, preT = 0;
+  /* dựng sẵn các lớp lúc rảnh để lần quay đầu tiên không bị khựng */
+  function prebuild() {
+    try {
+      var canvas = document.getElementById('wheel-canvas'); if (!canvas) return;
+      var items = getActiveWheelItems(); if (!items.length) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2.5), px = Math.min(2600, Math.round(Math.max(420, canvas.clientWidth || 420) * dpr));
+      var key = items.join('\u0001') + '|' + px + '|' + wheelColors.join();
+      if (key !== L.key) { build(items, px, px / 420); L.key = key; }
+    } catch (e) {}
+  }
   var mk = function (px) { var c = document.createElement('canvas'); c.width = c.height = px; return c; };
 
   function build(items, px, k) {
@@ -57,7 +67,7 @@ if (typeof origDraw === 'function') {
     var spinning = false;
     try { spinning = typeof isSpinning !== 'undefined' && isSpinning; } catch (e) {}
     /* Khi đứng yên: dùng bản vẽ vector gốc cho chữ sắc nét tuyệt đối */
-    if (!spinning) { clearTimeout(idleT); return origDraw(angle); }
+    if (!spinning) { clearTimeout(idleT); var r0 = origDraw(angle); clearTimeout(preT); preT = setTimeout(prebuild, 500); return r0; }
     try {
       var canvas = document.getElementById('wheel-canvas'); if (!canvas) return;
       var items = getActiveWheelItems(); if (!items.length) return origDraw(angle);
@@ -78,7 +88,7 @@ if (typeof origDraw === 'function') {
         ctx.beginPath(); ctx.arc(lx, ly, 2.6, 0, 6.2832); ctx.fillStyle = i % 2 ? '#fff7c2' : '#ffffff'; ctx.fill();
       }
       /* múi quay: chỉ xoay ảnh đã vẽ sẵn */
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
       ctx.translate(px / 2, px / 2); ctx.rotate(angle); ctx.drawImage(L.slices, -px / 2, -px / 2);
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.over, 0, 0);
       /* ngay khi dừng quay: vẽ lại 1 lần bằng vector cho nét */
@@ -88,33 +98,18 @@ if (typeof origDraw === 'function') {
   };
 }
 
-/* ---------- 2) TẠM DỪNG HIỆU ỨNG KHI Ở NGOÀI MÀN HÌNH ---------- */
-var SEL = '.home-hero,.home-countdown-section,.home-section,.members-hero,.teachers-hero,.schedule-hero,.achieve-hero,.wheel-stage,.cd-feature,.person-card,.post-card,.mile-item';
-if ('IntersectionObserver' in window) {
-  var seen = new WeakSet();
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { e.target.classList.toggle('xo', !e.isIntersecting); });
-  }, { rootMargin: '240px 0px' });
-  var scan = function (root) {
-    (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(function (n) { if (!seen.has(n)) { seen.add(n); io.observe(n); } });
-  };
-  var pend = 0;
-  new MutationObserver(function () { if (pend) return; pend = requestAnimationFrame(function () { pend = 0; scan(document); }); })
-    .observe(document.body, { childList: true, subtree: true });
-  scan(document);
+/* ---------- 2) TẠM DỪNG HIỆU ỨNG KHI Ở NGOÀI MÀN HÌNH (nhẹ: quét 2 giây/lần, không theo dõi DOM) ---------- */
+var SEL = '.home-hero,.home-countdown-section,.members-hero,.teachers-hero,.schedule-hero,.achieve-hero,.wheel-stage,.cd-feature';
+var seen = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+  es.forEach(function (e) { e.target.classList.toggle('xo', !e.isIntersecting); });
+}, { rootMargin: '200px 0px' }) : null;
+function scan() {
+  if (!io || !seen) return;
+  var ns = document.querySelectorAll(SEL);
+  for (var i = 0; i < ns.length; i++) if (!seen.has(ns[i])) { seen.add(ns[i]); io.observe(ns[i]); }
+  var im = document.images;
+  for (var j = 0; j < im.length; j++) { var g = im[j]; if (!seen.has(g)) { seen.add(g); if (g.id !== 'lb-img' && !g.hasAttribute('decoding')) g.decoding = 'async'; } }
 }
-
-/* ---------- 3) ẢNH: GIẢI MÃ BẤT ĐỒNG BỘ ---------- */
-function tune(img) {
-  if (img.id === 'lb-img') return;
-  if (!img.hasAttribute('decoding')) img.decoding = 'async';
-  if (!img.hasAttribute('loading')) img.loading = 'lazy';
-}
-document.querySelectorAll('img').forEach(tune);
-new MutationObserver(function (ms) {
-  ms.forEach(function (m) { m.addedNodes.forEach(function (n) {
-    if (n.nodeType !== 1) return;
-    if (n.tagName === 'IMG') tune(n); else if (n.querySelectorAll) n.querySelectorAll('img').forEach(tune);
-  }); });
-}).observe(document.body, { childList: true, subtree: true });
+scan(); setInterval(function () { if (!document.hidden) scan(); }, 2000);
 })();

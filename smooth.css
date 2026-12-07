@@ -1,20 +1,11 @@
-/* ===== LÀM MƯỢT — chỉ thêm gợi ý cho GPU, giữ nguyên mọi hiệu ứng ===== */
+/* ===== LÀM MƯỢT — chỉ giữ những gợi ý GPU thật sự có lợi ===== */
 
-/* Các khối mờ (blur) chuyển động: tạo lớp riêng để chỉ làm mờ 1 lần rồi di chuyển bằng GPU */
+/* Khối mờ (blur) chuyển động: tạo lớp riêng để chỉ làm mờ 1 lần rồi di chuyển bằng GPU */
 .orb,.cd-spark,.wheel-stage::before,
 .members-hero::after,.teachers-hero::after,.schedule-hero::after,.achieve-hero::after{will-change:transform}
 
-/* Vòng quay */
-.wheel-canvas,#wheel-canvas{transform:translateZ(0);backface-visibility:hidden}
-.wheel-pointer,.wheel-spin-btn{will-change:transform}
-
-/* Dải chạy, hạt lấp lánh, bong bóng, thanh tiến trình */
-.hero-sparkles i,.heart-bubble,.falling-decorations span,.cd-bar{will-change:transform,opacity}
-
 /* Tạm dừng hiệu ứng lặp khi khối đã cuộn ra khỏi màn hình (smooth.js gắn lớp .xo) */
-.xo,.xo *,.xo::before,.xo::after,.xo *::before,.xo *::after{animation-play-state:paused!important}
+.xo .orb,.xo .cd-spark,.xo .hero-sparkles i,.xo .marquee-track,.xo .cd-bar,
+.xo::before,.xo::after{animation-play-state:paused!important}
 
-/* Cuộn mượt hơn trên điện thoại */
 html{-webkit-tap-highlight-color:transparent}
-body{overscroll-behavior-y:none}
-img{image-rendering:auto}

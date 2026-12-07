@@ -208,27 +208,27 @@ function draw(t) {
 }
 
 /* ---------- đổ lưới ký tự lên canvas ---------- */
-var spr = {};
-function sprite(c, q) {
-  var key = c + q, sp = spr[key];
-  if (!sp) {
-    sp = document.createElement('canvas'); sp.width = CW + 4; sp.height = CH + 4;
-    var x = sp.getContext('2d'); x.font = FONT; x.textBaseline = 'top';
-    x.fillStyle = 'rgb(' + ((q >> 10) << 3) + ',' + (((q >> 5) & 31) << 3) + ',' + ((q & 31) << 3) + ')';
-    x.fillText(c, 0, 0); spr[key] = sp;
-  }
-  return sp;
-}
+var BK = {};
 function render(ctx, transparent) {
+  var light = transparent && document.body.classList.contains('light-mode'), i, k;
   if (transparent) ctx.clearRect(0, 0, COLS * CW, ROWS * CH);
   else { ctx.fillStyle = '#06070b'; ctx.fillRect(0, 0, COLS * CW, ROWS * CH); }
-  for (var i = 0; i < N; i++) {
+  ctx.font = FONT; ctx.textBaseline = 'top';
+  for (k in BK) BK[k].length = 0;                      // gom ký tự cùng màu để đổi màu ít lần nhất
+  for (i = 0; i < N; i++) {
     var j = i * 3, r = col[j] + lt[j] * 0.65, g = col[j + 1] + lt[j + 1] * 0.65, b = col[j + 2] + lt[j + 2] * 0.65;
     r = r > 255 ? 255 : r < 0 ? 0 : r; g = g > 255 ? 255 : g < 0 ? 0 : g; b = b > 255 ? 255 : b < 0 ? 0 : b;
     var s = r + g + b, c = ch[i];
     if (c === ' ') { if (s > 90 && (Math.floor(i / COLS) + i % COLS) % 3 === 0) c = '.'; else continue; }
     else if (s < 12) continue;
-    ctx.drawImage(sprite(c, ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)), (i % COLS) * CW, Math.floor(i / COLS) * CH);
+    if (light) { var m = Math.max(r, g, b) + Math.min(r, g, b); r = m - r; g = m - g; b = m - b; }   // đảo sáng/tối, giữ nguyên tông màu
+    var key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    (BK[key] || (BK[key] = [])).push(c, (i % COLS) * CW, Math.floor(i / COLS) * CH);
+  }
+  for (k in BK) {
+    var arr = BK[k]; if (!arr.length) continue;
+    var q = +k; ctx.fillStyle = 'rgb(' + (((q >> 8) & 15) * 17) + ',' + (((q >> 4) & 15) * 17) + ',' + ((q & 15) * 17) + ')';
+    for (var n = 0; n < arr.length; n += 3) ctx.fillText(arr[n], arr[n + 1], arr[n + 2]);
   }
 }
 
@@ -256,9 +256,9 @@ function build(withIntro) {
 
 function resizeSnow() {
   if (!snowcv) return;
-  var dpr = Math.min(1.5, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
+  var dpr = 1, w = window.innerWidth, h = window.innerHeight;
   snowcv.width = w * dpr; snowcv.height = h * dpr; snowctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var n = Math.min(150, Math.round(w / 9)); flakes = [];
+  var n = Math.min(110, Math.round(w / 12)); flakes = [];
   for (var i = 0; i < n; i++) flakes.push({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.8, v: 25 + Math.random() * 55, p: Math.random() * 6.28, s: 0.5 + Math.random() });
 }
 
@@ -286,7 +286,7 @@ function loop(now) {
   var dt = Math.min(0.1, (now - S.sl) / 1000); S.sl = now;
   var t = (now - S.t0) / 1000;
   if (snowctx) drawSnow(t, dt);                         // tuyết: mỗi khung hình → luôn mượt
-  var interval = S.phase === 'bg' ? 42 : 22;            // ASCII: 24fps nền / 45fps khi mở màn
+  var interval = S.phase === 'bg' ? 66 : 33;            // ASCII: 15fps nền / 30fps khi mở màn
   if (now - S.last < interval) return;
   S.last = now; S.frame++;
   draw(t);
