@@ -15,9 +15,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="smooth.css">
-<link rel="stylesheet" href="christmas.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/smooth.css">
+<link rel="stylesheet" href="/christmas.css">
+<script>
+/* Đường dẫn đẹp: /trang_chu, /thanh_vien ... (đọc trước khi script.js chạy để mở đúng trang ngay) */
+(function(){var m={trang_chu:'home',thanh_vien:'members',thay_co:'teachers',su_kien:'events',dong_ho:'clock',vong_quay:'wheel',thoi_khoa_bieu:'schedule',thanh_tich:'achieve',ky_niem:'memory'};
+var p=location.pathname.replace(/^\/+|\/+$/g,'').split('/')[0].toLowerCase();window.__bootPage=m[p]||'home';})();
+</script>
 </head>
 <body>
 
@@ -41,7 +46,7 @@
     <div class="swipe-hint">Vuốt ngang để xem thêm ➔</div>
     <div class="nav-right">
         <button class="admin-btn xmas-btn" id="xmas-btn" onclick="toggleChristmas()" title="Chế độ giáng sinh">🎄 <span class="xmas-lbl">Giáng sinh</span></button>
-        <button class="admin-btn" id="theme-toggle-btn" onclick="toggleTheme()" style="background:transparent; border:none; color:var(--text); padding:5px; font-size:18px;" title="Chuyển chế độ sáng/tối">🌙</button>
+        <button class="admin-btn theme-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Chuyển chế độ sáng/tối"><span class="th-ico">🌙</span><span class="th-lbl">Chế độ tối</span></button>
         <button class="admin-btn admin-only" onclick="downloadClassBackup()" style="padding:7px 10px;" title="Tải bản sao lưu">⬇ Backup</button>
         <button class="admin-btn admin-only" onclick="triggerBackupRestore()" style="padding:7px 10px;" title="Khôi phục từ file sao lưu">⬆ Khôi phục</button>
         <input type="file" id="class-backup-file" accept="application/json,.json" style="display:none" onchange="handleBackupFile(event)">
@@ -514,8 +519,9 @@ onAuthStateChanged(auth, (user) => {
 });
 </script>
 
-<script src="script.js"></script>
-<script src="smooth.js"></script>
-<script src="christmas.js"></script>
+<script src="/script.js"></script>
+<script src="/smooth.js"></script>
+<script src="/christmas.js"></script>
+<script src="/router.js"></script>
 </body>
 </html>

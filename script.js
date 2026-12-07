@@ -838,14 +838,22 @@ function showProgressModal(title) {
 }
 function closeModal(){document.getElementById("modal-container").innerHTML="";}
 
+let __curPage = null, __renderTok = 0;
 function showPage(page){
     if (typeof exitAllFs === "function") exitAllFs();
     ["home","members","teachers","events","wheel","schedule","achieve","memory","clock"].forEach(p=>{
         const el=document.getElementById(p+"-page"); if(el) el.classList.toggle("hidden",page!==p);
         const nav=document.getElementById("nav-"+p); if(nav) nav.classList.toggle("active",page===p);
     });
-    window.scrollTo({top:0,behavior:"smooth"});
-
+    window.scrollTo(0,0);
+    /* Đổi trang hiện ngay (nút sáng lên liền), phần dựng nội dung nặng chạy sau 1 khung hình
+       => bấm menu không bị đơ. Lần mở web đầu tiên thì dựng luôn. */
+    const tok = ++__renderTok;
+    const run = () => { if (tok === __renderTok) renderPageContent(page); };
+    if (__curPage === null) run(); else requestAnimationFrame(() => setTimeout(run, 0));
+    __curPage = page;
+}
+function renderPageContent(page){
     if(page==="home"){ 
         renderPosts(); 
         renderCountdowns(); 
@@ -3463,12 +3471,20 @@ function renderHome(){
 
 
 /* Ánh sáng chạy theo con trỏ trên các thẻ (chỉ là hiệu ứng giao diện) */
+let __glowRaf = 0, __glowEv = null;
 document.addEventListener("pointermove", e => {
-    const c = e.target && e.target.closest ? e.target.closest(".person-card, .cd-card, .ev-card, .mile-card") : null;
-    if (!c) return;
-    const r = c.getBoundingClientRect();
-    c.style.setProperty("--mx", (e.clientX - r.left) + "px");
-    c.style.setProperty("--my", (e.clientY - r.top) + "px");
+    if (e.pointerType === "touch") return;
+    __glowEv = e;
+    if (__glowRaf) return;
+    __glowRaf = requestAnimationFrame(() => {
+        __glowRaf = 0;
+        const ev = __glowEv; if (!ev) return;
+        const c = ev.target && ev.target.closest ? ev.target.closest(".person-card, .cd-card, .ev-card, .mile-card") : null;
+        if (!c) return;
+        const r = c.getBoundingClientRect();
+        c.style.setProperty("--mx", (ev.clientX - r.left) + "px");
+        c.style.setProperty("--my", (ev.clientY - r.top) + "px");
+    });
 }, { passive: true });
 
 let scrollObserver = null;
@@ -3519,7 +3535,7 @@ setTimeout(observeDOMChanges, 1500);
 document.getElementById('post-feed').innerHTML = '<p style="text-align:center;color:var(--muted);">Đang tải dữ liệu từ máy chủ...</p>';
 loadDataFromFirebase();
 setInterval(updateCountdowns, 1000);
-showPage("home");
+showPage(window.__bootPage || "home");
 
 // --- BẮT ĐẦU: HỆ THỐNG GỢI Ý MENTION ---
 const mentionDropdown = document.createElement('div');

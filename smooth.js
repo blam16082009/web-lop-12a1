@@ -8,6 +8,7 @@
 'use strict';
 
 /* ---------- 1) VÒNG QUAY ---------- */
+function DPR_CAP() { return document.documentElement.classList.contains('lite') ? 1.5 : 2.5; }
 var origDraw = window.drawWheel;
 if (typeof origDraw === 'function') {
   var L = { key: '', slices: null, rim: null, over: null, led: null }, idleT = 0, preT = 0;
@@ -16,7 +17,7 @@ if (typeof origDraw === 'function') {
     try {
       var canvas = document.getElementById('wheel-canvas'); if (!canvas) return;
       var items = getActiveWheelItems(); if (!items.length) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2.5), px = Math.min(2600, Math.round(Math.max(420, canvas.clientWidth || 420) * dpr));
+      var dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP()), px = Math.min(2600, Math.round(Math.max(420, canvas.clientWidth || 420) * dpr));
       var key = items.join('\u0001') + '|' + px + '|' + wheelColors.join();
       if (key !== L.key) { build(items, px, px / 420); L.key = key; }
     } catch (e) {}
@@ -71,7 +72,7 @@ if (typeof origDraw === 'function') {
     try {
       var canvas = document.getElementById('wheel-canvas'); if (!canvas) return;
       var items = getActiveWheelItems(); if (!items.length) return origDraw(angle);
-      var SIZE = 420, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      var SIZE = 420, dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP());
       var px = Math.min(2600, Math.round(Math.max(SIZE, canvas.clientWidth || SIZE) * dpr));
       if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
       var k = px / SIZE, key = items.join('\u0001') + '|' + px + '|' + wheelColors.join();
@@ -109,7 +110,43 @@ function scan() {
   var ns = document.querySelectorAll(SEL);
   for (var i = 0; i < ns.length; i++) if (!seen.has(ns[i])) { seen.add(ns[i]); io.observe(ns[i]); }
   var im = document.images;
-  for (var j = 0; j < im.length; j++) { var g = im[j]; if (!seen.has(g)) { seen.add(g); if (g.id !== 'lb-img' && !g.hasAttribute('decoding')) g.decoding = 'async'; } }
+  for (var j = 0; j < im.length; j++) { var g = im[j]; if (!seen.has(g)) { seen.add(g); if (g.id !== 'lb-img') { if (!g.hasAttribute('decoding')) g.decoding = 'async'; if (!g.hasAttribute('loading') && !g.complete) g.loading = 'lazy'; } } }
 }
 scan(); setInterval(function () { if (!document.hidden) scan(); }, 2000);
+
+/* ---------- 3) NÚT SÁNG/TỐI CÓ CHỮ ---------- */
+function themeLabel() {
+  var b = document.getElementById('theme-toggle-btn'); if (!b) return;
+  var l = document.body.classList.contains('light-mode');
+  b.innerHTML = '<span class="th-ico">' + (l ? '☀️' : '🌙') + '</span><span class="th-lbl">' + (l ? 'Chế độ sáng' : 'Chế độ tối') + '</span>';
+}
+var oldToggle = window.toggleTheme;
+if (typeof oldToggle === 'function') window.toggleTheme = function () { var r = oldToggle.apply(this, arguments); themeLabel(); return r; };
+themeLabel(); document.addEventListener('DOMContentLoaded', themeLabel);
+
+/* ---------- 4) CHẾ ĐỘ NHẸ TỰ ĐỘNG TRÊN MÁY YẾU (đo FPS thật, không đoán theo cấu hình) ---------- */
+var root = document.documentElement, forced = null;
+try {
+  var qm = location.search.match(/[?&]lite=(0|1)/);
+  if (qm) localStorage.setItem('class_lite', qm[1]);
+  forced = localStorage.getItem('class_lite');
+} catch (e) {}
+function setLite() { if (!root.classList.contains('lite')) { root.classList.add('lite'); try { window.dispatchEvent(new Event('resize')); } catch (e) {} } }
+if (forced === '1' || (forced === null && sessionStorage.getItem('class_lite_auto') === '1') || (navigator.deviceMemory && navigator.deviceMemory <= 2)) {
+  if (forced !== '0') root.classList.add('lite');
+}
+if (forced === null && !root.classList.contains('lite') && window.requestAnimationFrame) {
+  var probe = function () {
+    var n = 0, t0 = 0, last = 0, sum = 0;
+    function f(t) {
+      if (document.hidden) { n = 0; last = 0; return requestAnimationFrame(f); }
+      if (last) { sum += Math.min(200, t - last); n++; }
+      last = t;
+      if (n < 90) return requestAnimationFrame(f);
+      if (sum / n > 26) { try { sessionStorage.setItem('class_lite_auto', '1'); } catch (e) {} setLite(); }
+    }
+    requestAnimationFrame(f);
+  };
+  window.addEventListener('load', function () { setTimeout(probe, 2500); });
+}
 })();

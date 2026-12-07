@@ -1,11 +1,120 @@
-/* ===== LÀM MƯỢT — chỉ giữ những gợi ý GPU thật sự có lợi ===== */
+/* ============================================================
+   LÀM MƯỢT v2 — giữ nguyên mọi hiệu ứng, chỉ đổi cách vẽ cho nhẹ GPU/CPU
+   ============================================================ */
 
-/* Khối mờ (blur) chuyển động: tạo lớp riêng để chỉ làm mờ 1 lần rồi di chuyển bằng GPU */
-.orb,.cd-spark,.wheel-stage::before,
-.members-hero::after,.teachers-hero::after,.schedule-hero::after,.achieve-hero::after{will-change:transform}
+/* ---------- 1) Quầng sáng mờ: thay filter:blur() bằng radial-gradient ----------
+   Trông gần như y hệt nhưng không bắt trình duyệt làm mờ cả mảng lớn (rất nặng ở máy yếu). */
+.orb{filter:none;opacity:.6}
+.orb.o1{background:radial-gradient(circle,var(--purple) 0,transparent 70%)}
+.orb.o2{background:radial-gradient(circle,var(--blue) 0,transparent 70%)}
+.orb.o3{background:radial-gradient(circle,var(--heart) 0,transparent 70%);opacity:.4}
 
-/* Tạm dừng hiệu ứng lặp khi khối đã cuộn ra khỏi màn hình (smooth.js gắn lớp .xo) */
+.members-hero::before,.teachers-hero::before,.schedule-hero::before,.achieve-hero::before{filter:none;background:radial-gradient(circle,rgba(141,186,245,.5) 0,transparent 70%)}
+.members-hero::after,.teachers-hero::after,.schedule-hero::after,.achieve-hero::after{filter:none;background:radial-gradient(circle,rgba(255,77,109,.34) 0,transparent 70%)}
+
+.home-countdown-section::before{filter:none;background:radial-gradient(circle,rgba(50,105,190,.26) 0,transparent 68%)}
+.home-countdown-section::after{filter:none;background:radial-gradient(circle,rgba(210,55,65,.2) 0,transparent 68%)}
+
+.cd-spark{filter:none}
+.cd-spark.s1{background:radial-gradient(circle,rgba(255,120,80,.55) 0,transparent 68%)}
+.cd-spark.s2{background:radial-gradient(circle,rgba(99,102,241,.55) 0,transparent 68%)}
+.cd-spark.s3{background:radial-gradient(circle,rgba(251,191,36,.42) 0,transparent 68%)}
+
+/* vòng hào quang của vòng quay: giữ blur (chỉ xoay bằng GPU, làm mờ 1 lần) */
+.wheel-stage::before{will-change:transform}
+
+/* ---------- 2) Thanh trên + chân trang: bỏ backdrop-filter (làm mờ lại mỗi khi cuộn) ---------- */
+.navbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(13,13,16,.97)}
+footer{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(13,13,15,.98)}
+body.light-mode .navbar{background:rgba(255,255,255,.97)}
+body.light-mode footer{background:rgba(255,255,255,.98)}
+.cd-feature .time-box{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ---------- 3) Thẻ đếm ngược THPT: viền cầu vồng xoay bằng transform (GPU) ----------
+   Trước đây xoay bằng @property --cdang => vẽ lại cả thẻ mỗi khung hình. */
+.cd-feature{border:0;background:none;padding:30px 30px 26px;animation:none}
+.cd-feature.is-soon{animation:cdSoon 2.2s ease-in-out infinite}
+.cd-feature::before{content:"";position:absolute;inset:-75%;z-index:-3;pointer-events:none;
+    background:conic-gradient(#ff4d6d,#fbbf24,#38bdf8,#a78bfa,#ff4d6d);animation:cdSpin 6s linear infinite;will-change:transform}
+.cd-feature::after{content:"";position:absolute;inset:2px;z-index:-2;border-radius:24px;pointer-events:none;
+    background:
+        radial-gradient(120% 90% at 85% 0%,rgba(255,120,80,.30),transparent 55%),
+        radial-gradient(100% 80% at 0% 100%,rgba(99,102,241,.35),transparent 55%),
+        linear-gradient(160deg,#1a0f33,#2a1042 55%,#3a0f2f)}
+@keyframes cdSpin{to{transform:rotate(360deg)}}
+@media(max-width:560px){.cd-feature{padding:24px 20px 22px}}
+
+/* ---------- 4) Danh sách dài: chỉ dựng phần đang nhìn thấy ---------- */
+.post-card,.mile-item{content-visibility:auto;contain-intrinsic-size:auto 320px}
+
+/* ---------- 5) Tạm dừng hiệu ứng lặp khi khối đã cuộn ra khỏi màn hình (smooth.js gắn lớp .xo) ---------- */
 .xo .orb,.xo .cd-spark,.xo .hero-sparkles i,.xo .marquee-track,.xo .cd-bar,
 .xo::before,.xo::after{animation-play-state:paused!important}
 
 html{-webkit-tap-highlight-color:transparent}
+
+/* ---------- 6) Chế độ "nhẹ" — tự bật trên máy yếu (smooth.js đo FPS), hiệu ứng vẫn hiện đủ ----------
+   Chỉ dừng các quầng sáng nền trôi chậm + bớt số hạt rơi; ép bật/tắt: thêm ?lite=1 hoặc ?lite=0 vào link. */
+.lite *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lite .orb,.lite .cd-spark,.lite .hero-sparkles i,
+.lite .members-hero::after,.lite .teachers-hero::after,.lite .schedule-hero::after,.lite .achieve-hero::after{animation:none!important}
+.lite .wheel-stage::before{animation-duration:20s}
+.lite .wheel-stage.spinning::before{animation-duration:6s}
+.lite .person-card,.lite .page{animation-delay:0s!important}
+.lite .falling-decorations span:nth-child(n+7){display:none}
+.lite #xmas-lights i{animation-duration:3.2s}
+
+/* ---------- 7) Nút chế độ sáng / tối có chữ ---------- */
+.theme-btn{border-style:solid;border-color:var(--line);background:transparent;color:var(--text);white-space:nowrap}
+.theme-btn .th-ico{font-size:16px;line-height:1}
+.theme-btn:hover{background:var(--purple);color:#fff;border-color:var(--purple)}
+@media(max-width:700px){.theme-btn{padding:6px 10px;font-size:12px}}
+
+/* ============================================================
+   KHUNG COUNTDOWN Ở CHẾ ĐỘ SÁNG
+   ============================================================ */
+body.light-mode .home-countdown-section{
+    background:radial-gradient(ellipse at 0% 0%,rgba(141,186,245,.38),transparent 55%),linear-gradient(135deg,#f7f4ff,#eef4ff 55%,#fff4f6);
+    border-color:rgba(124,108,240,.28);box-shadow:0 14px 38px rgba(110,80,200,.14)}
+body.light-mode .home-countdown-section::before{background:radial-gradient(circle,rgba(99,140,255,.22) 0,transparent 68%)}
+body.light-mode .home-countdown-section::after{background:radial-gradient(circle,rgba(255,90,110,.16) 0,transparent 68%)}
+body.light-mode .home-countdown-heading h2{color:#2b2150}
+body.light-mode .home-countdown-heading h2 span{color:#e5384b}
+body.light-mode .home-countdown-heading p{color:#6b7592}
+body.light-mode .home-countdown-heading .tag{color:#d92d44;background:rgba(229,56,75,.1);border-color:rgba(229,56,75,.3)}
+
+/* thẻ lớn */
+body.light-mode .cd-feature{color:#2b2150;box-shadow:0 18px 44px rgba(255,77,109,.2)}
+body.light-mode .cd-feature::after{background:
+    radial-gradient(120% 90% at 85% 0%,rgba(255,170,120,.38),transparent 55%),
+    radial-gradient(100% 80% at 0% 100%,rgba(140,150,255,.34),transparent 55%),
+    linear-gradient(160deg,#fffaf4,#f6f0ff 55%,#fff0f5)}
+body.light-mode .cd-spark{opacity:.55}
+body.light-mode .cd-badge{color:#b4570a;background:rgba(251,191,36,.2);border-color:rgba(217,119,6,.4)}
+body.light-mode .cd-feature .event-icon{background:rgba(124,108,240,.12)}
+body.light-mode .cd-feature h3{color:#2b2150}
+body.light-mode .cd-feature .event-date{color:#6b5fa8}
+body.light-mode .cd-days strong{background:linear-gradient(180deg,#7c3aed 8%,#d6336c 60%,#ff6b4a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 6px 18px rgba(214,51,108,.25))}
+body.light-mode .cd-days span{color:#b4570a}
+body.light-mode .cd-feature .time-box{background:rgba(255,255,255,.75);border-color:rgba(124,108,240,.25)}
+body.light-mode .cd-feature .time-box strong{color:#2b2150}
+body.light-mode .cd-feature .time-box span{color:#6b5fa8}
+body.light-mode .cd-progress{background:rgba(124,108,240,.16)}
+body.light-mode .cd-progress-meta{color:#6b5fa8}
+body.light-mode .cd-progress-meta b{color:#2b2150}
+body.light-mode .cd-feature .event-status{color:#b4570a}
+body.light-mode .cd-feature .cd-chip{color:#b4570a;background:rgba(251,191,36,.18);border-color:rgba(217,119,6,.35)}
+
+/* thẻ nhỏ */
+body.light-mode .cd-mini{color:#2b2150;background:#fff;border-color:#e3e0f2;box-shadow:0 6px 18px rgba(110,80,200,.08)}
+body.light-mode .cd-mini:hover{box-shadow:0 14px 30px rgba(110,80,200,.2)}
+body.light-mode .cd-mini h3{color:#2b2150}
+body.light-mode .cd-mini .event-date{color:#6b7592}
+body.light-mode .cd-chip{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.1)}
+body.light-mode .cd-mini-days strong{background:linear-gradient(180deg,#2b2150,var(--a1));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+body.light-mode .cd-mini-days span{color:#6b7592}
+body.light-mode .cd-mini .time-box{background:#f2f0fb}
+body.light-mode .cd-mini .time-box strong{color:#2b2150}
+body.light-mode .cd-mini .time-box span{color:#6b7592}
+body.light-mode .cd-mini .event-status{color:#6b7592}
+body.light-mode .cd-mini.is-soon .cd-chip{color:#fff}

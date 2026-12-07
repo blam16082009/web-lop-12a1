@@ -290,7 +290,7 @@ function resizeSnow() {
   if (!snowcv) return;
   var dpr = 1, w = window.innerWidth, h = window.innerHeight;
   snowcv.width = w * dpr; snowcv.height = h * dpr; snowctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var n = Math.min(110, Math.round(w / 12)); flakes = [];
+  var n = Math.min(document.documentElement.classList.contains('lite') ? 45 : 110, Math.round(w / 12)); flakes = [];
   for (var i = 0; i < n; i++) flakes.push({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.8, v: 25 + Math.random() * 55, p: Math.random() * 6.28, s: 0.5 + Math.random() });
 }
 
@@ -298,11 +298,13 @@ function drawSnow(t, dt) {
   var w = window.innerWidth, h = window.innerHeight, light = isLight();
   snowctx.clearRect(0, 0, w, h);
   snowctx.fillStyle = light ? 'rgba(120,160,215,.9)' : 'rgba(255,255,255,.88)';
+  snowctx.beginPath();
   for (var i = 0; i < flakes.length; i++) {
     var f = flakes[i]; f.y += f.v * dt * (0.6 + f.r / 4); f.x += Math.sin(t * f.s + f.p) * 18 * dt;
     if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; } if (f.x > w + 5) f.x = -5; if (f.x < -5) f.x = w + 5;
-    snowctx.beginPath(); snowctx.arc(f.x, f.y, f.r, 0, 6.2832); snowctx.fill();
+    snowctx.moveTo(f.x + f.r, f.y); snowctx.arc(f.x, f.y, f.r, 0, 6.2832);
   }
+  snowctx.fill();
 }
 
 function startMorph() {
