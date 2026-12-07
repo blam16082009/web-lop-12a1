@@ -6,8 +6,10 @@
    ============================================================ */
 (function () {
 'use strict';
-var COLS = 116, ROWS = 64, CW = 8, CH = 12, N = COLS * ROWS;
-var INTRO = 11.5;                       // giây chạy ở bảng trước khi hạ xuống làm nền
+var COLS = 116, ROWS = 64, CW = 8, CH = 12, INTRO = 11.5;   // giây chạy ở bảng trước khi hạ xuống làm nền
+
+function ENGINE() {
+var COLS = 116, ROWS = 64, CW = 8, CH = 12, N = COLS * ROWS;   // khai báo lại trong engine để worker tự chạy độc lập
 var FUR = '.,:;~=+*#', TREE = '/\\^*+#@';
 var FONT = '12px Consolas,"DejaVu Sans Mono",Menlo,monospace';
 
@@ -209,8 +211,8 @@ function draw(t) {
 
 /* ---------- đổ lưới ký tự lên canvas ---------- */
 var BK = {};
-function render(ctx, transparent) {
-  var light = transparent && document.body.classList.contains('light-mode'), i, k;
+function render(ctx, transparent, light) {
+  light = transparent && light; var i, k;
   if (transparent) ctx.clearRect(0, 0, COLS * CW, ROWS * CH);
   else { ctx.fillStyle = '#06070b'; ctx.fillRect(0, 0, COLS * CW, ROWS * CH); }
   ctx.font = FONT; ctx.textBaseline = 'top';
@@ -231,15 +233,35 @@ function render(ctx, transparent) {
     for (var n = 0; n < arr.length; n += 3) ctx.fillText(arr[n], arr[n + 1], arr[n + 2]);
   }
 }
+return { draw: draw, render: render };
+}
 
 /* ---------- điều khiển chế độ giáng sinh ---------- */
-var S = { on: false, sl: 0, raf: 0, t0: 0, last: 0, frame: 0, phase: 'off', morphAt: 0 };
-var stage, pcv, pctx, bgcv, bgctx, hudL, hudR, snowcv, snowctx, flakes = [], lights, toast;
+/* Vẽ ASCII trong Web Worker (OffscreenCanvas) → luồng chính rảnh, bấm/cuộn không bị khựng.
+   Trình duyệt không hỗ trợ thì tự quay về vẽ trên luồng chính. */
+var S = { on: false, sl: 0, raf: 0, t0: 0, last: 0, frame: 0, fc: 0, phase: 'off', off: 0, l: false };
+var stage, pcv, pctx, bgcv, bgctx, hudL, hudR, snowcv, snowctx, flakes = [], lights, toast, W = null, E = null;
+var isLight = function () { return document.body.classList.contains('light-mode'); };
+
+function makeWorker() {
+  try {
+    if (!window.Worker || typeof OffscreenCanvas === 'undefined' || !HTMLCanvasElement.prototype.transferControlToOffscreen) return null;
+    var src = '(function(){var E=(' + ENGINE.toString() + ')();var P=null,B=null,t0=0,light=false,phase="bg",timer=0,frame=0,paused=false;' +
+      'function tick(){clearTimeout(timer);if(paused)return;var t=(performance.now()-t0)/1000;E.draw(t);' +
+      'if(P&&(phase==="intro"||phase==="morph"))E.render(P,false,false);' +
+      'if(phase==="morph"||!(P&&phase==="intro"))E.render(B,true,light);' +
+      'frame++;if(P&&frame%3===0)self.postMessage({f:frame,t:t});timer=setTimeout(tick,phase==="bg"?66:33)}' +
+      'self.onmessage=function(e){var m=e.data;if(m.k==="init"){B=m.bg.getContext("2d");P=m.panel?m.panel.getContext("2d"):null;t0=performance.now()-m.off;phase=m.phase;light=m.light;tick()}' +
+      'else if(m.k==="phase")phase=m.v;else if(m.k==="light")light=m.v;else if(m.k==="pause"){paused=m.v;if(!paused)tick()}}})()';
+    return new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  } catch (e) { return null; }
+}
 
 function el(tag, id, cls, html) { var e = document.createElement(tag); if (id) e.id = id; if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
 
 function build(withIntro) {
-  bgcv = el('canvas', 'xmas-bg'); bgcv.width = COLS * CW; bgcv.height = ROWS * CH; bgctx = bgcv.getContext('2d');
+  pcv = pctx = null;
+  bgcv = el('canvas', 'xmas-bg'); bgcv.width = COLS * CW; bgcv.height = ROWS * CH;
   document.body.appendChild(bgcv);
   snowcv = el('canvas', 'xmas-snow'); snowctx = snowcv.getContext('2d'); document.body.appendChild(snowcv);
   lights = el('div', 'xmas-lights'); for (var i = 0; i < 40; i++) lights.appendChild(document.createElement('i'));
@@ -248,10 +270,20 @@ function build(withIntro) {
   if (withIntro) {
     stage = el('div', 'xmas-stage', '', '<div class="xmas-card"><div class="xmas-bar"><span>catlights.js — @lop12a1.ascii</span><button class="xmas-skip" type="button">Bỏ qua ✕</button></div><canvas width="' + COLS * CW + '" height="' + ROWS * CH + '"></canvas><div class="xmas-bar"><span class="xmas-hl"></span><span class="xmas-hr" style="color:#6edc91">• running</span></div></div>');
     document.body.appendChild(stage);
-    pcv = stage.querySelector('canvas'); pctx = pcv.getContext('2d');
+    pcv = stage.querySelector('canvas');
     hudL = stage.querySelector('.xmas-hl'); hudR = stage.querySelector('.xmas-hr');
     stage.querySelector('.xmas-skip').onclick = function () { startMorph(); };
   }
+  W = makeWorker();
+  if (W) {
+    try {
+      var bo = bgcv.transferControlToOffscreen(), po = pcv ? pcv.transferControlToOffscreen() : null;
+      W.onmessage = function (e) { if (hudL) hudL.textContent = 'frame ' + e.data.f + '   t ' + e.data.t.toFixed(2) + 's'; };
+      S.l = isLight();
+      W.postMessage({ k: 'init', bg: bo, panel: po, off: S.off, phase: S.phase, light: S.l }, po ? [bo, po] : [bo]);
+    } catch (err) { W.terminate(); W = null; }
+  }
+  if (!W) { E = E || ENGINE(); bgctx = bgcv.getContext('2d'); if (pcv) pctx = pcv.getContext('2d'); }
 }
 
 function resizeSnow() {
@@ -263,7 +295,7 @@ function resizeSnow() {
 }
 
 function drawSnow(t, dt) {
-  var w = window.innerWidth, h = window.innerHeight, light = document.body.classList.contains('light-mode');
+  var w = window.innerWidth, h = window.innerHeight, light = isLight();
   snowctx.clearRect(0, 0, w, h);
   snowctx.fillStyle = light ? 'rgba(120,160,215,.9)' : 'rgba(255,255,255,.88)';
   for (var i = 0; i < flakes.length; i++) {
@@ -275,9 +307,12 @@ function drawSnow(t, dt) {
 
 function startMorph() {
   if (S.phase !== 'intro') return;
-  S.phase = 'morph'; S.morphAt = performance.now();
+  S.phase = 'morph'; if (W) W.postMessage({ k: 'phase', v: 'morph' });
   stage.classList.add('out'); bgcv.classList.add('show');
-  setTimeout(function () { if (stage) { stage.remove(); stage = null; } if (S.on) S.phase = 'bg'; }, 1400);
+  setTimeout(function () {
+    if (stage) { stage.remove(); stage = null; }
+    if (S.on) { S.phase = 'bg'; if (W) W.postMessage({ k: 'phase', v: 'bg' }); }
+  }, 1400);
 }
 
 function loop(now) {
@@ -286,16 +321,20 @@ function loop(now) {
   var dt = Math.min(0.1, (now - S.sl) / 1000); S.sl = now;
   var t = (now - S.t0) / 1000;
   if (snowctx) drawSnow(t, dt);                         // tuyết: mỗi khung hình → luôn mượt
-  var interval = S.phase === 'bg' ? 66 : 33;            // ASCII: 15fps nền / 30fps khi mở màn
+  if (S.phase === 'intro' && t > INTRO) startMorph();
+  if (W) {                                              // ASCII đã chạy trong worker; chỉ báo khi đổi sáng/tối
+    if (++S.fc % 30 === 0) { var l = isLight(); if (l !== S.l) { S.l = l; W.postMessage({ k: 'light', v: l }); } }
+    return;
+  }
+  var interval = S.phase === 'bg' ? 66 : 33;            // dự phòng trên luồng chính: 15fps nền / 30fps mở màn
   if (now - S.last < interval) return;
   S.last = now; S.frame++;
-  draw(t);
+  E.draw(t);
   if (S.phase === 'intro' || S.phase === 'morph') {
-    render(pctx, false);
-    if (S.phase === 'morph') render(bgctx, true);
+    E.render(pctx, false, false);
+    if (S.phase === 'morph') E.render(bgctx, true, isLight());
     if (S.frame % 3 === 0) hudL.textContent = 'frame ' + S.frame + '   t ' + t.toFixed(2) + 's';
-    if (S.phase === 'intro' && t > INTRO) startMorph();
-  } else render(bgctx, true);
+  } else E.render(bgctx, true, isLight());
 }
 
 function showToast(msg) {
@@ -305,8 +344,9 @@ function showToast(msg) {
 }
 
 function start(withIntro) {
-  S.on = true; S.frame = 0; S.last = 0; S.sl = performance.now();
-  S.t0 = performance.now() - (withIntro ? 0 : 13000);   // khôi phục: bỏ qua phần mở màn
+  S.on = true; S.frame = 0; S.fc = 0; S.last = 0; S.sl = performance.now();
+  S.off = withIntro ? 0 : 13000;                        // khôi phục: bỏ qua phần mở màn
+  S.t0 = performance.now() - S.off;
   S.phase = withIntro ? 'intro' : 'bg';
   build(withIntro);
   if (!withIntro) bgcv.classList.add('show');
@@ -319,6 +359,7 @@ function start(withIntro) {
 
 function stop() {
   S.on = false; S.phase = 'off'; cancelAnimationFrame(S.raf);
+  if (W) { W.terminate(); W = null; }
   [stage, bgcv, snowcv, lights, toast].forEach(function (e) { if (e && e.remove) e.remove(); });
   stage = bgcv = snowcv = lights = toast = null;
   document.body.classList.remove('xmas-mode');
@@ -328,7 +369,10 @@ function stop() {
 
 window.toggleChristmas = function () { S.on ? stop() : start(true); };
 window.addEventListener('resize', resizeSnow);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) S.last = 0; });
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) S.last = 0;
+  if (W && S.on) W.postMessage({ k: 'pause', v: document.hidden });   // tab ẩn → worker nghỉ
+});
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.phase === 'intro') startMorph(); });
 
 function init() { var saved = null; try { saved = localStorage.getItem('class_xmas'); } catch (e) {} if (saved === '1') start(false); }
