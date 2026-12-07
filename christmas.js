@@ -22,12 +22,13 @@ function put(c, r, s, k) {
 function str(c, r, t, k) { for (var i = 0; i < t.length; i++) if (t[i] !== ' ') put(c + i, r, t[i], k); }
 function sc(k, f) { return [k[0] * f, k[1] * f, k[2] * f]; }
 function mod(a, b) { return ((a % b) + b) % b; }
+var LUT = []; for (var q0 = 0; q0 <= 256; q0++) LUT.push(Math.pow(1 - q0 / 256, 2.2));
 function glow(cx, cy, R, k, it) {
   var c0 = Math.max(0, Math.trunc(cx - R * 1.6)), c1 = Math.min(COLS - 1, Math.trunc(cx + R * 1.6));
   var r0 = Math.max(0, Math.trunc(cy - R)), r1 = Math.min(ROWS - 1, Math.trunc(cy + R));
   for (var y = r0; y <= r1; y++) for (var x = c0; x <= c1; x++) {
     var dx = (x - cx) * 0.68, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy);
-    if (d < R) { var f = Math.pow(1 - d / R, 2.2) * it, i = (y * COLS + x) * 3; lt[i] += f * k[0]; lt[i + 1] += f * k[1]; lt[i + 2] += f * k[2]; }
+    if (d < R) { var f = LUT[(d / R * 256) | 0] * it, i = (y * COLS + x) * 3; lt[i] += f * k[0]; lt[i + 1] += f * k[1]; lt[i + 2] += f * k[2]; }
   }
 }
 
@@ -207,25 +208,32 @@ function draw(t) {
 }
 
 /* ---------- đổ lưới ký tự lên canvas ---------- */
-var fsCache = {};
+var spr = {};
+function sprite(c, q) {
+  var key = c + q, sp = spr[key];
+  if (!sp) {
+    sp = document.createElement('canvas'); sp.width = CW + 4; sp.height = CH + 4;
+    var x = sp.getContext('2d'); x.font = FONT; x.textBaseline = 'top';
+    x.fillStyle = 'rgb(' + ((q >> 10) << 3) + ',' + (((q >> 5) & 31) << 3) + ',' + ((q & 31) << 3) + ')';
+    x.fillText(c, 0, 0); spr[key] = sp;
+  }
+  return sp;
+}
 function render(ctx, transparent) {
   if (transparent) ctx.clearRect(0, 0, COLS * CW, ROWS * CH);
   else { ctx.fillStyle = '#06070b'; ctx.fillRect(0, 0, COLS * CW, ROWS * CH); }
-  ctx.font = FONT; ctx.textBaseline = 'top';
   for (var i = 0; i < N; i++) {
     var j = i * 3, r = col[j] + lt[j] * 0.65, g = col[j + 1] + lt[j + 1] * 0.65, b = col[j + 2] + lt[j + 2] * 0.65;
     r = r > 255 ? 255 : r < 0 ? 0 : r; g = g > 255 ? 255 : g < 0 ? 0 : g; b = b > 255 ? 255 : b < 0 ? 0 : b;
     var s = r + g + b, c = ch[i];
     if (c === ' ') { if (s > 90 && (Math.floor(i / COLS) + i % COLS) % 3 === 0) c = '.'; else continue; }
     else if (s < 12) continue;
-    var key = ((r >> 3) << 16) | ((g >> 3) << 8) | (b >> 3);
-    ctx.fillStyle = fsCache[key] || (fsCache[key] = 'rgb(' + ((r >> 3) << 3) + ',' + ((g >> 3) << 3) + ',' + ((b >> 3) << 3) + ')');
-    ctx.fillText(c, (i % COLS) * CW, Math.floor(i / COLS) * CH);
+    ctx.drawImage(sprite(c, ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)), (i % COLS) * CW, Math.floor(i / COLS) * CH);
   }
 }
 
 /* ---------- điều khiển chế độ giáng sinh ---------- */
-var S = { on: false, raf: 0, t0: 0, last: 0, frame: 0, phase: 'off', morphAt: 0 };
+var S = { on: false, sl: 0, raf: 0, t0: 0, last: 0, frame: 0, phase: 'off', morphAt: 0 };
 var stage, pcv, pctx, bgcv, bgctx, hudL, hudR, snowcv, snowctx, flakes = [], lights, toast;
 
 function el(tag, id, cls, html) { var e = document.createElement(tag); if (id) e.id = id; if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
@@ -248,7 +256,7 @@ function build(withIntro) {
 
 function resizeSnow() {
   if (!snowcv) return;
-  var dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
+  var dpr = Math.min(1.5, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
   snowcv.width = w * dpr; snowcv.height = h * dpr; snowctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   var n = Math.min(150, Math.round(w / 9)); flakes = [];
   for (var i = 0; i < n; i++) flakes.push({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.8, v: 25 + Math.random() * 55, p: Math.random() * 6.28, s: 0.5 + Math.random() });
@@ -275,10 +283,12 @@ function startMorph() {
 function loop(now) {
   if (!S.on) return;
   S.raf = requestAnimationFrame(loop);
-  var interval = S.phase === 'bg' ? 42 : 22;
-  if (now - S.last < interval) return;
-  var dt = Math.min(0.1, (now - S.last) / 1000); S.last = now; S.frame++;
+  var dt = Math.min(0.1, (now - S.sl) / 1000); S.sl = now;
   var t = (now - S.t0) / 1000;
+  if (snowctx) drawSnow(t, dt);                         // tuyết: mỗi khung hình → luôn mượt
+  var interval = S.phase === 'bg' ? 42 : 22;            // ASCII: 24fps nền / 45fps khi mở màn
+  if (now - S.last < interval) return;
+  S.last = now; S.frame++;
   draw(t);
   if (S.phase === 'intro' || S.phase === 'morph') {
     render(pctx, false);
@@ -286,7 +296,6 @@ function loop(now) {
     if (S.frame % 3 === 0) hudL.textContent = 'frame ' + S.frame + '   t ' + t.toFixed(2) + 's';
     if (S.phase === 'intro' && t > INTRO) startMorph();
   } else render(bgctx, true);
-  drawSnow(t, dt);
 }
 
 function showToast(msg) {
@@ -296,7 +305,7 @@ function showToast(msg) {
 }
 
 function start(withIntro) {
-  S.on = true; S.frame = 0; S.last = 0;
+  S.on = true; S.frame = 0; S.last = 0; S.sl = performance.now();
   S.t0 = performance.now() - (withIntro ? 0 : 13000);   // khôi phục: bỏ qua phần mở màn
   S.phase = withIntro ? 'intro' : 'bg';
   build(withIntro);
