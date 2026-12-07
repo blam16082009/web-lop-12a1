@@ -1,0 +1,46 @@
+/* ===== CHẾ ĐỘ GIÁNG SINH — file riêng, không sửa style.css ===== */
+
+/* Nút bật/tắt trên thanh điều hướng */
+.xmas-btn{border-style:solid;border-color:rgba(229,56,75,.45);color:#e5384b}
+.xmas-btn.on{background:linear-gradient(135deg,#e5384b,#1f9d55);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(229,56,75,.4)}
+@media(max-width:700px){.xmas-lbl{display:none}}
+
+/* Bảng ASCII mở màn */
+#xmas-stage{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:12px;background:rgba(3,4,10,.88);backdrop-filter:blur(6px);transition:opacity 1.3s ease,transform 1.3s ease}
+#xmas-stage.out{opacity:0;transform:scale(1.08);pointer-events:none}
+.xmas-card{width:min(96vw,calc((100vh - 110px)*1.2083),928px);border:1px solid #28303f;border-radius:14px;overflow:hidden;background:#06070b;box-shadow:0 24px 90px rgba(0,0,0,.75),0 0 60px rgba(255,200,100,.12)}
+.xmas-card canvas{display:block;width:100%;height:auto;aspect-ratio:928/768}
+.xmas-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;font:12px/1 ui-monospace,Consolas,monospace;padding:9px 14px;color:#8793a6;background:#0b0d14}
+.xmas-skip{background:transparent;border:1px solid #2c3446;color:#aab4c6;border-radius:14px;padding:4px 10px;font:inherit}
+.xmas-skip:hover{background:#1a2030;color:#fff}
+
+/* Nền giáng sinh (ASCII hạ xuống phía sau nội dung) */
+#xmas-bg{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;object-position:45% 50%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 2s ease}
+#xmas-bg.show{opacity:.34}
+body.light-mode #xmas-bg{filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply}
+body.light-mode #xmas-bg.show{opacity:.22}
+
+/* Tuyết rơi phủ lên trang (không chặn click) */
+#xmas-snow{position:fixed;inset:0;width:100vw;height:100vh;z-index:20;pointer-events:none}
+
+/* Dây đèn nhấp nháy ở mép trên */
+#xmas-lights{position:fixed;top:0;left:0;right:0;height:26px;z-index:101;pointer-events:none;display:flex;justify-content:space-around;align-items:flex-start;overflow:hidden}
+#xmas-lights::before{content:"";position:absolute;left:0;right:0;top:3px;height:2px;background:rgba(90,90,90,.55)}
+#xmas-lights i{position:relative;margin-top:4px;width:8px;height:13px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;background:currentColor;box-shadow:0 0 9px 3px currentColor;animation:xmasBlink 1.6s ease-in-out infinite alternate}
+#xmas-lights i:nth-child(even){margin-top:7px}
+#xmas-lights i:nth-child(4n+1){color:#ff4a5c}
+#xmas-lights i:nth-child(4n+2){color:#ffd24a;animation-delay:.4s}
+#xmas-lights i:nth-child(4n+3){color:#3ddc84;animation-delay:.8s}
+#xmas-lights i:nth-child(4n){color:#4aa8ff;animation-delay:1.2s}
+@keyframes xmasBlink{0%{opacity:.35;transform:scale(.88)}100%{opacity:1;transform:scale(1)}}
+
+/* Thông báo nhỏ */
+#xmas-toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:3100;background:linear-gradient(135deg,#e5384b,#1f9d55);color:#fff;font-weight:700;font-size:13px;padding:9px 18px;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:opacity .5s,transform .5s}
+#xmas-toast.hide{opacity:0;transform:translateX(-50%) translateY(10px)}
+
+/* Tô điểm giao diện khi đang ở chế độ giáng sinh */
+body.xmas-mode .navbar{border-bottom-color:rgba(255,90,100,.5);box-shadow:0 8px 24px -12px rgba(255,70,90,.6)}
+body.xmas-mode footer{border-top-color:rgba(61,220,132,.5)}
+body.xmas-mode .hero-grad{background-image:linear-gradient(120deg,#ff5468,#ffd76a 45%,#3ddc84,#ff5468)}
+
+@media(prefers-reduced-motion:reduce){#xmas-lights i{animation:none}}
